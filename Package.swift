@@ -2,65 +2,68 @@
 import PackageDescription
 
 let package = Package(
-    name: "Lathe",
+    name: "Kerf",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "Lathe", targets: ["LatheApp"]),
-        .library(name: "LatheCore", targets: ["LatheCore"]),
-        .library(name: "LatheServices", targets: ["LatheServices"]),
-        .library(name: "LatheData", targets: ["LatheData"]),
-        .library(name: "LatheUI", targets: ["LatheUI"]),
+        .executable(name: "Kerf", targets: ["KerfApp"]),
+        .library(name: "KerfCore", targets: ["KerfCore"]),
+        .library(name: "KerfServices", targets: ["KerfServices"]),
+        .library(name: "KerfData", targets: ["KerfData"]),
+        .library(name: "KerfUI", targets: ["KerfUI"]),
     ],
     dependencies: [
         .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.2.0"),
     ],
     targets: [
         .executableTarget(
-            name: "LatheApp",
+            name: "KerfApp",
             dependencies: [
-                "LatheCore",
-                "LatheServices",
-                "LatheData",
-                "LatheUI",
+                "KerfCore",
+                "KerfServices",
+                "KerfData",
+                "KerfUI",
             ],
-            path: "Sources/LatheApp"
+            path: "Sources/KerfApp"
         ),
         .target(
-            name: "LatheCore",
+            name: "KerfCore",
             dependencies: [
-                "LatheData",
+                "KerfData",
                 .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
             ],
-            path: "Sources/LatheCore"
+            path: "Sources/KerfCore"
         ),
         .target(
-            name: "LatheServices",
-            dependencies: ["LatheData", "LatheCore"],
-            path: "Sources/LatheServices"
+            name: "KerfServices",
+            dependencies: ["KerfData", "KerfCore"],
+            path: "Sources/KerfServices"
         ),
         .target(
-            name: "LatheData",
-            path: "Sources/LatheData"
+            name: "KerfData",
+            path: "Sources/KerfData"
         ),
         .target(
-            name: "LatheUI",
+            name: "KerfUI",
             dependencies: [
-                "LatheCore",
-                "LatheServices",
-                "LatheData",
+                "KerfCore",
+                "KerfServices",
+                "KerfData",
                 .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
             ],
-            path: "Sources/LatheUI"
+            path: "Sources/KerfUI",
+            resources: [
+                .process("Resources"),
+            ]
         ),
         .testTarget(
-            name: "LatheCoreTests",
-            dependencies: ["LatheCore"],
-            path: "Tests/LatheCoreTests"
+            name: "KerfCoreTests",
+            dependencies: ["KerfCore"],
+            path: "Tests/KerfCoreTests"
         ),
         .testTarget(
-            name: "LatheServicesTests",
-            dependencies: ["LatheServices"],
-            path: "Tests/LatheServicesTests"
+            name: "KerfServicesTests",
+            dependencies: ["KerfServices"],
+            path: "Tests/KerfServicesTests"
         ),
     ]
 )

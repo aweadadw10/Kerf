@@ -1,0 +1,259 @@
+import Foundation
+import KerfCore
+import KerfData
+
+/// Central state machine driving the optimize/scene flow.
+///
+/// States: `.idle → .reading → .polishing → .writing → .idle`. Any failure
+/// or user cancellation immediately returns to `.idle` **without touching the
+/// user's original text** — that is the project's safety contract.
+///
+/// Lives in `KerfServices` rather than `KerfCore` because it orchestrates
+/// both layers (TextReader/TextWriter from Core; PromptBuilder/LLM/Correction
+/// from Services). KerfCore stays platform-only.
+@MainActor
+public final class Coordinator {
+    public enum State: Sendable, Equatable {
+        case idle
+        case reading
+        case polishing
+        case writing
+    }
+
+    public enum Trigger: Sendable {
+        case optimize
+        case scenePicked(Scene)
+    }
+
+    /// Emitted out for UI surfacing (toast, menu bar spinner, logs).
+    public enum Event: Sendable {
+        case stateChanged(State)
+        case completed(result: TextWriter.Result, characters: Int, scene: String)
+        case failed(reason: String)
+    }
+
+    public struct Configuration: Sendable {
+        public var provider: any LLMProvider
+        public var promptBuilder: PromptBuilder
+        public var corrector: CorrectionEngine
+        public var defaultScene: Scene
+        public var appRules: [AppRule]
+        public var correctionRules: [CorrectionRule]
+        public var temperature: Double
+
+        /// Hard cap on captured text length. Reads above this are refused
+        /// outright (matched against `String.count`, not token count).
+        public var maxTextLength: Int
+
+        /// Soft warning threshold. Reads in `(confirmTextLength, maxTextLength]`
+        /// invoke the Coordinator's `confirmLongText` handler before sending
+        /// to the LLM. If the handler returns false (or isn't set), the
+        /// request is dropped with `.failed`.
+        public var confirmTextLength: Int
+
+        public init(
+            provider: any LLMProvider,
+            promptBuilder: PromptBuilder = PromptBuilder(),
+            corrector: CorrectionEngine = CorrectionEngine(),
+            defaultScene: Scene = Scene.defaults[0],
+            appRules: [AppRule] = [],
+            correctionRules: [CorrectionRule] = [],
+            temperature: Double = 0.3,
+            maxTextLength: Int = 4000,
+            confirmTextLength: Int = 1000
+        ) {
+            self.provider = provider
+            self.promptBuilder = promptBuilder
+            self.corrector = corrector
+            self.defaultScene = defaultScene
+            self.appRules = appRules
+            self.correctionRules = correctionRules
+            self.temperature = temperature
+            self.maxTextLength = maxTextLength
+            self.confirmTextLength = confirmTextLength
+        }
+    }
+
+    private var config: Configuration
+    private let reader: any TextReading
+    private let writer: TextWriter
+    private var currentTask: Task<Void, Never>?
+    public private(set) var state: State = .idle
+
+    /// External subscriber for state + result events. UI binds to this in
+    /// AppDelegate / SwiftUI; tests can assert against it.
+    public var onEvent: (@MainActor @Sendable (Event) -> Void)?
+
+    /// Called when captured text length exceeds `Configuration.confirmTextLength`
+    /// (but is still within `maxTextLength`). Return `true` to proceed,
+    /// `false` to abort. If nil, long-but-not-over-cap reads are dropped.
+    /// AppDelegate wires this to an NSAlert.
+    public var confirmLongText: (@MainActor @Sendable (_ characters: Int) async -> Bool)?
+
+    public init(
+        configuration: Configuration,
+        reader: any TextReading = TextReader(),
+        writer: TextWriter = TextWriter()
+    ) {
+        self.config = configuration
+        self.reader = reader
+        self.writer = writer
+    }
+
+    /// Replace configuration in place (used when user edits provider /
+    /// rules in Settings). Doesn't interrupt an in-flight flow — the
+    /// next trigger uses the new config.
+    public func update(configuration: Configuration) {
+        self.config = configuration
+    }
+
+    /// Entry point. Called by `HotkeyManager`. Returns `true` if the trigger
+    /// was accepted, `false` if it was dropped because a flow is already
+    /// running (re-entrancy guard) — callers can surface that as a "busy"
+    /// toast / log line.
+    ///
+    /// `capturedContext` lets the caller pin the AppRule lookup to a specific
+    /// frontmost app captured *before* any UI affordance (e.g. the scene panel)
+    /// might have changed it. When nil, falls back to `AppContext.current()`
+    /// at run time.
+    @discardableResult
+    public func handle(_ trigger: Trigger, capturedContext: AppContext? = nil) -> Bool {
+        guard state == .idle else { return false }
+        currentTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.runFlow(trigger: trigger, capturedContext: capturedContext)
+        }
+        return true
+    }
+
+    /// Cancel any in-flight operation. Drops back to `.idle` immediately.
+    public func cancel() {
+        currentTask?.cancel()
+        currentTask = nil
+        transition(.idle)
+    }
+
+    // MARK: - Flow
+
+    private func runFlow(trigger: Trigger, capturedContext: AppContext? = nil) async {
+        defer {
+            currentTask = nil
+            transition(.idle)
+        }
+
+        // 1) Read
+        transition(.reading)
+        let text: String
+        let writeMode: TextWriter.Mode
+        switch await reader.read() {
+        case .selection(let s):
+            text = s
+            // User pre-selected the substring; preserve their selection so
+            // we only replace what they highlighted.
+            writeMode = .replaceSelection
+        case .fullValue(let s, let alreadySelected):
+            text = s
+            // AX-read tier 2 didn't touch selection → must Cmd+A before paste.
+            // Cmd+A+Cmd+C tier 3 already left the field in select-all → paste
+            // alone replaces correctly.
+            writeMode = alreadySelected ? .replaceSelection : .replaceAll
+        case .empty:
+            emit(.failed(reason: "没有读到任何文本——请先选区或在输入框聚焦。"))
+            return
+        case .blocked(let reason):
+            emit(.failed(reason: reason))
+            return
+        }
+
+        if Task.isCancelled { return }
+
+        // Length gates — refuse outright above `maxTextLength`; require user
+        // confirmation between `confirmTextLength` and `maxTextLength`.
+        let length = text.count
+        if length > config.maxTextLength {
+            emit(.failed(reason: "文本 \(length) 字符，超过上限 \(config.maxTextLength)。请缩短选区或在偏好设置里调高上限。"))
+            return
+        }
+        if length > config.confirmTextLength {
+            let proceed = await (confirmLongText?(length) ?? false)
+            if Task.isCancelled { return }
+            if !proceed {
+                emit(.failed(reason: "已取消（\(length) 字符未润色）。"))
+                return
+            }
+        }
+
+        // 2) Polish — prefer caller-captured context (taken before any UI
+        // affordance changed frontmost), fall back to whatever is frontmost
+        // now if the caller didn't capture.
+        transition(.polishing)
+        let appCtx = capturedContext ?? AppContext.current()
+        let appRule = appCtx.flatMap { ctx in
+            config.appRules.first(where: { $0.bundleID == ctx.bundleID && $0.enabled })
+        }
+        let scene: Scene
+        switch trigger {
+        case .optimize:           scene = config.defaultScene
+        case .scenePicked(let s): scene = s
+        }
+
+        let messages: [LLMMessage]
+        do {
+            messages = try config.promptBuilder.build(appRule: appRule, scene: scene, text: text)
+        } catch let PromptBuilder.BuildError.textTooLong(actual, max) {
+            emit(.failed(reason: "文本过长（\(actual) / \(max) 字符）。请先选区缩小范围。"))
+            return
+        } catch {
+            emit(.failed(reason: "构造提示词失败: \(error.localizedDescription)"))
+            return
+        }
+
+        let polished: String
+        do {
+            polished = try await config.provider.complete(
+                messages: messages,
+                temperature: scene.temperature ?? config.temperature
+            )
+        } catch LLMError.unauthorized {
+            emit(.failed(reason: "API Key 无效（401 / 403）。请检查偏好设置 → 模型。"))
+            return
+        } catch LLMError.rateLimited {
+            emit(.failed(reason: "API 限流（429）。请稍后再试。"))
+            return
+        } catch LLMError.timeout {
+            emit(.failed(reason: "AI 请求超时。"))
+            return
+        } catch LLMError.cancelled {
+            emit(.failed(reason: "已取消"))
+            return
+        } catch is CancellationError {
+            emit(.failed(reason: "已取消"))
+            return
+        } catch {
+            emit(.failed(reason: "AI 调用失败: \(error.localizedDescription)"))
+            return
+        }
+
+        if Task.isCancelled {
+            emit(.failed(reason: "已取消"))
+            return
+        }
+
+        let corrected = config.corrector.apply(polished, rules: config.correctionRules)
+
+        // 3) Write
+        transition(.writing)
+        let writeResult = await writer.write(corrected, mode: writeMode)
+        emit(.completed(result: writeResult, characters: corrected.count, scene: scene.name))
+    }
+
+    private func transition(_ newState: State) {
+        guard state != newState else { return }
+        state = newState
+        emit(.stateChanged(newState))
+    }
+
+    private func emit(_ event: Event) {
+        onEvent?(event)
+    }
+}

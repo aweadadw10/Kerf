@@ -1,11 +1,23 @@
 # Changelog
 
-All notable changes to Lathe are documented here. The format follows
+All notable changes to Kerf are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 once a `1.0.0` line is cut.
 
 ## [Unreleased]
+
+### Changed
+- **Rename: `Lathe` → `Kerf`** — package, modules, bundle ID
+  (`com.lathe.app` → `com.kerf.app`), env-var prefix (`LATHE_*` → `KERF_*`),
+  UserDefaults keys (`lathe.*` → `kerf.*`), Keychain service name, and
+  every user-facing string. All 5 SwiftPM modules / targets / test targets
+  renamed (`Sources/LatheApp` → `Sources/KerfApp` etc.). 45 tests still pass.
+- **New brand mark** — full-color logo (Gemini-generated) bundled at
+  `Sources/KerfUI/Resources/kerf-logo.png` and surfaced in the Settings
+  sidebar (`KerfBrandMark` view, loads via `Bundle.module`). Menu bar
+  status item prefers the bundled template glyph
+  `Resources/kerf-menubar.png` (falls back to SF Symbol `sparkles`).
 
 ### Added
 - **Menu bar pause toggle** — Hotkeys can now be temporarily silenced
@@ -57,8 +69,8 @@ Initial commit. End-to-end macOS AI text polish loop.
   AppRule routing survives any frontmost flip from UI affordances.
 - **Settings**: 5 tabs (通用 / 模型 / 快捷键 / 应用规则 / 场景),
   custom flat Typeless-style layout — no card-on-card chrome, just
-  hairline-divided rows; custom `LatheTextField` / `LatheStepper` /
-  `LatheTextArea` / `LatheKeyChip` replace AppKit defaults. Sidebar
+  hairline-divided rows; custom `KerfTextField` / `KerfStepper` /
+  `KerfTextArea` / `KerfKeyChip` replace AppKit defaults. Sidebar
   with brand mark + nav + version footer. Settings hosted in a plain
   `NSWindow` (SwiftUI `Settings` scene's `showSettingsWindow:`
   selector doesn't work in accessory-policy menu-bar apps).
@@ -85,7 +97,7 @@ Initial commit. End-to-end macOS AI text polish loop.
   apps expose placeholder text via `kAXValueAttribute`. The Cmd+A+C
   sentinel round-trip is the only universal "is there real content?"
   signal. Mirrors OpenLess `selection.rs`.
-- **Toast + ScenePanel stay dark always** (Lathe-identity surfaces).
+- **Toast + ScenePanel stay dark always** (Kerf-identity surfaces).
   Settings respects system theme.
 
 ### Not in 0.1.0
@@ -99,5 +111,5 @@ Initial commit. End-to-end macOS AI text polish loop.
   Info.plist (currently sets `.accessory` activation policy at runtime)
 - Onboarding wizard wired to first launch
 
-[Unreleased]: https://example.com/lathe/compare/v0.1.0-alpha...HEAD
-[0.1.0-alpha]: https://example.com/lathe/releases/tag/v0.1.0-alpha
+[Unreleased]: https://example.com/kerf/compare/v0.1.0-alpha...HEAD
+[0.1.0-alpha]: https://example.com/kerf/releases/tag/v0.1.0-alpha
