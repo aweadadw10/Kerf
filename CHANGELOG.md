@@ -7,6 +7,21 @@ once a `1.0.0` line is cut.
 
 ## [Unreleased]
 
+### Fixed
+- **AX permission preflight for the bundled `.app`** — the packaged
+  binary has a different codesign Identifier than `swift run`, so any
+  prior Accessibility grant doesn't carry over. Symptom: every hotkey
+  silently failed with the generic "没有读到任何文本" toast. Coordinator
+  now refuses to start the flow without `AXIsProcessTrusted()` and
+  emits a specific `Coordinator.axDeniedReason`; AppDelegate routes
+  that to a 10-second toast plus an automatic deeplink into
+  `System Settings → Privacy → Accessibility`. `AppDelegate.applicationDidFinishLaunching`
+  also fires `AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt: true])`
+  on first launch so macOS shows its own grant prompt (it was previously
+  only checking via `AXIsProcessTrusted`, which never prompts). The
+  precheck is injectable via `Coordinator.init(... isAXGranted:)` so
+  XCTest (never in the AX list) can opt out.
+
 ### Added
 - **`.app` bundle + AppIcon** — `scripts/build-and-sign.sh` assembles
   `dist/Kerf.app` with the canonical macOS layout (`Contents/MacOS/Kerf`,

@@ -83,14 +83,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .granted:
             log.info("[ax] Accessibility granted ✓")
             terminal("[ax] Accessibility granted ✓")
+            return
         case .denied:
-            log.warning("[ax] Accessibility NOT granted — open System Settings → Privacy → Accessibility and add Kerf, then restart.")
-            terminal("[ax] ⚠️ Accessibility NOT granted — open System Settings → Privacy → Accessibility and add Kerf, then restart.")
-            ToastNotification.shared.show(
-                "请在系统设置 → 隐私 → 辅助功能里添加 Kerf",
-                kind: .warning,
-                duration: 5
-            )
+            break
+        }
+
+        // First-launch path (especially after a fresh .app install — the
+        // bundled binary has a different codesign Identifier than `swift
+        // run`, so any prior AX grant doesn't carry over). Fire the system
+        // prompt; macOS shows a "Open System Settings" dialog *and* writes
+        // a denied row into the AX table so the user can flip it on later.
+        let prompted = AccessibilityPermission.requestWithPrompt()
+        log.warning("[ax] Accessibility NOT granted (after prompt: \(prompted == .granted, privacy: .public)). Add Kerf in System Settings → Privacy → Accessibility, then restart.")
+        terminal("[ax] ⚠️ Accessibility NOT granted — system prompt shown. Add Kerf in System Settings, then restart.")
+
+        // Belt-and-suspenders: even if the user dismisses the system
+        // dialog, our toast offers a one-tap deeplink. Stays up for 10s
+        // so a brand-new user has time to read it.
+        ToastNotification.shared.show(
+            "辅助功能未授权 —— 请在系统设置中添加 Kerf 后重启",
+            kind: .warning,
+            duration: 10
+        )
+
+        // If the prompt was dismissed (still denied), also open the
+        // Accessibility pane directly so the user lands one click away
+        // from the toggle. Delayed slightly so the system prompt has
+        // already animated in.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            AccessibilityPermission.openSystemSettings()
         }
     }
 
@@ -187,7 +208,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .failed(let reason):
             log.warning("[fail] \(reason, privacy: .public)")
             terminal("[fail] \(reason)")
-            ToastNotification.shared.show(reason, kind: .error, duration: 4)
+
+            // Special-case the AX-denied failure: a 4-second toast isn't
+            // recoverable, so we also re-open System Settings so the user
+            // can flip the permission on without hunting for the pane.
+            if reason == Coordinator.axDeniedReason {
+                ToastNotification.shared.show(reason, kind: .error, duration: 10)
+                AccessibilityPermission.openSystemSettings()
+            } else {
+                ToastNotification.shared.show(reason, kind: .error, duration: 4)
+            }
         }
     }
 

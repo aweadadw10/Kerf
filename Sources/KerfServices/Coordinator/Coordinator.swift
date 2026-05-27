@@ -90,14 +90,21 @@ public final class Coordinator {
     /// AppDelegate wires this to an NSAlert.
     public var confirmLongText: (@MainActor @Sendable (_ characters: Int) async -> Bool)?
 
+    /// Returns `true` when Accessibility permission is currently granted.
+    /// Injectable so tests can run the flow without macOS AX (xctest is
+    /// never in the AX list). Defaults to the real system probe.
+    private let isAXGranted: @Sendable () -> Bool
+
     public init(
         configuration: Configuration,
         reader: any TextReading = TextReader(),
-        writer: TextWriter = TextWriter()
+        writer: TextWriter = TextWriter(),
+        isAXGranted: @escaping @Sendable () -> Bool = { AccessibilityPermission.current() == .granted }
     ) {
         self.config = configuration
         self.reader = reader
         self.writer = writer
+        self.isAXGranted = isAXGranted
     }
 
     /// Replace configuration in place (used when user edits provider /
@@ -139,6 +146,17 @@ public final class Coordinator {
         defer {
             currentTask = nil
             transition(.idle)
+        }
+
+        // 0) Permission preflight — without AX, every read path returns empty
+        // and the resulting "没有读到任何文本" toast is wrong-and-misleading.
+        // Fail fast with a specific message AppDelegate routes to a
+        // System-Settings deeplink. Especially important right after a fresh
+        // .app install: bundled binary has a different codesign Identifier
+        // than `swift run`, so any prior grant doesn't carry over.
+        if !isAXGranted() {
+            emit(.failed(reason: Self.axDeniedReason))
+            return
         }
 
         // 1) Read
@@ -256,4 +274,11 @@ public final class Coordinator {
     private func emit(_ event: Event) {
         onEvent?(event)
     }
+
+    /// Sentinel string AppDelegate matches on to surface a System-Settings
+    /// deeplink instead of a plain text toast. Keeping the constant here
+    /// (rather than passing a structured enum) avoids leaking AppKit /
+    /// UI concerns into KerfServices.
+    public static let axDeniedReason =
+        "辅助功能权限未开启 —— 打开系统设置 → 隐私与安全性 → 辅助功能，添加 Kerf 后重启 App。"
 }

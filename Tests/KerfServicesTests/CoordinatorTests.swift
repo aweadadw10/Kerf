@@ -32,7 +32,8 @@ final class CoordinatorTests: XCTestCase {
     func test_empty_read_emits_failed_event() async {
         let coord = Coordinator(
             configuration: .init(provider: SuccessProvider(response: "x")),
-            reader: StubReader(result: .empty)
+            reader: StubReader(result: .empty),
+            isAXGranted: { true }
         )
         let events = await collectEvents(coord) {
             coord.handle(.optimize)
@@ -47,7 +48,8 @@ final class CoordinatorTests: XCTestCase {
     func test_blocked_read_emits_failed_event_with_reason() async {
         let coord = Coordinator(
             configuration: .init(provider: SuccessProvider(response: "x")),
-            reader: StubReader(result: .blocked(reason: "Secure Input"))
+            reader: StubReader(result: .blocked(reason: "Secure Input")),
+            isAXGranted: { true }
         )
         let events = await collectEvents(coord) {
             coord.handle(.optimize)
@@ -61,7 +63,8 @@ final class CoordinatorTests: XCTestCase {
     func test_unauthorized_provider_error_emits_friendly_failure() async {
         let coord = Coordinator(
             configuration: .init(provider: FailingProvider(error: .unauthorized)),
-            reader: StubReader(result: .selection("hello"))
+            reader: StubReader(result: .selection("hello")),
+            isAXGranted: { true }
         )
         let events = await collectEvents(coord) {
             coord.handle(.optimize)
@@ -75,7 +78,8 @@ final class CoordinatorTests: XCTestCase {
     func test_state_progresses_idle_reading_polishing_then_idle_on_failure() async {
         let coord = Coordinator(
             configuration: .init(provider: FailingProvider(error: .timeout)),
-            reader: StubReader(result: .fullValue("text", alreadySelected: false))
+            reader: StubReader(result: .fullValue("text", alreadySelected: false)),
+            isAXGranted: { true }
         )
         let events = await collectEvents(coord) {
             coord.handle(.optimize)
@@ -95,7 +99,8 @@ final class CoordinatorTests: XCTestCase {
                 maxTextLength: 10,
                 confirmTextLength: 5
             ),
-            reader: StubReader(result: .selection(longText))
+            reader: StubReader(result: .selection(longText)),
+            isAXGranted: { true }
         )
         let confirmCalled = LockedFlag()
         coord.confirmLongText = { _ in
@@ -116,7 +121,8 @@ final class CoordinatorTests: XCTestCase {
                 maxTextLength: 100,
                 confirmTextLength: 5
             ),
-            reader: StubReader(result: .selection(mediumText))
+            reader: StubReader(result: .selection(mediumText)),
+            isAXGranted: { true }
         )
         coord.confirmLongText = { _ in false }
         let events = await collectEvents(coord) { coord.handle(.optimize) }
@@ -135,7 +141,8 @@ final class CoordinatorTests: XCTestCase {
                 maxTextLength: 100,
                 confirmTextLength: 50
             ),
-            reader: StubReader(result: .selection("short"))   // 5 chars
+            reader: StubReader(result: .selection("short")),  // 5 chars
+            isAXGranted: { true }
         )
         let confirmCalled = LockedFlag()
         coord.confirmLongText = { _ in
@@ -157,7 +164,8 @@ final class CoordinatorTests: XCTestCase {
         }
         let coord = Coordinator(
             configuration: .init(provider: BlockProvider()),
-            reader: StubReader(result: .fullValue("text", alreadySelected: false))
+            reader: StubReader(result: .fullValue("text", alreadySelected: false)),
+            isAXGranted: { true }
         )
 
         _ = coord.handle(.optimize)
