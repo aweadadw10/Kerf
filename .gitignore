@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+.swiftpm/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+.idea/
+.vscode/
+*.dmg
+build/
+dist/
