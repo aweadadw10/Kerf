@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+
+    <key>CFBundleDisplayName</key>
+    <string>Kerf</string>
+
+    <key>CFBundleExecutable</key>
+    <string>Kerf</string>
+
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>com.kerf.app</string>
+
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+
+    <key>CFBundleName</key>
+    <string>Kerf</string>
+
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+
+    <key>CFBundleVersion</key>
+    <string>1</string>
+
+    <key>CFBundleSignature</key>
+    <string>????</string>
+
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+
+    <!--
+      LSUIElement = YES turns Kerf into a true accessory / menu-bar app:
+      no Dock tile, no app-switcher entry, no main menu in the menubar
+      until the user explicitly opens Settings or the Scene panel. This
+      replaces the runtime setActivationPolicy(.accessory) call we used
+      to make during AppDelegate.applicationDidFinishLaunching — that
+      stays in place as a belt-and-suspenders fallback for `swift run`.
+    -->
+    <key>LSUIElement</key>
+    <true/>
+
+    <key>NSHighResolutionCapable</key>
+    <true/>
+
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 Kerf contributors. MIT License.</string>
+
+    <key>NSSupportsAutomaticTermination</key>
+    <false/>
+
+    <key>NSSupportsSuddenTermination</key>
+    <false/>
+
+    <!--
+      Kerf doesn't ship a sandbox profile (ad-hoc signed, distributed via
+      DMG, not the Mac App Store). The Accessibility permission prompt is
+      driven by AXIsProcessTrustedWithOptions — macOS shows its own
+      system dialog, no Info.plist usage description required.
+    -->
+</dict>
+</plist>

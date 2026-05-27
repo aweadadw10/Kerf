@@ -40,11 +40,24 @@ Sources/
 
 ```bash
 swift build               # compile all modules
-swift test                # 32 unit tests (URLProtocol-stubbed LLM, state
+swift test                # 45 unit tests (URLProtocol-stubbed LLM, state
                           # machine, sentinel, threshold/confirm paths,
+                          # CorrectionEngine {num} wildcard,
                           # ClipboardRestoreCoordinator)
-swift run Kerf           # launch the menu-bar app
+swift run Kerf            # quick dev launch — no .app bundle
+./scripts/build-and-sign.sh
+                          # → dist/Kerf.app (release build, AppIcon wired,
+                          #   ad-hoc signed, ready to double-click)
 ```
+
+### What `build-and-sign.sh` produces
+
+- `dist/Kerf.app` with the canonical macOS layout:
+  - `Contents/MacOS/Kerf` — release binary
+  - `Contents/Info.plist` — `LSUIElement = true` (menu-bar only, no Dock tile)
+  - `Contents/Resources/AppIcon.icns` — 10-size icon set rendered from `Assets/kerf-logo.png`
+  - `Contents/Resources/Kerf_KerfUI.bundle` — SwiftPM resource bundle holding `kerf-logo.png` + `kerf-menubar.png`. Runtime lookup goes through `KerfResources.bundle` (probes `Contents/Resources/` first, falls back to `Bundle.module` for `swift run` dev mode).
+- Ad-hoc signed (`codesign --sign -`) so the binary launches without an Apple Developer Program identity. Distribution still requires `xattr -cr /Applications/Kerf.app` on the user's side after download.
 
 ## Configuring your AI provider
 

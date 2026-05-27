@@ -7,6 +7,24 @@ once a `1.0.0` line is cut.
 
 ## [Unreleased]
 
+### Added
+- **`.app` bundle + AppIcon** — `scripts/build-and-sign.sh` assembles
+  `dist/Kerf.app` with the canonical macOS layout (`Contents/MacOS/Kerf`,
+  `Contents/Info.plist`, `Contents/Resources/{AppIcon.icns,*.bundle}`),
+  ad-hoc signs it (`codesign --sign -`), and strips the quarantine
+  xattr. `Resources/AppIcon.iconset` holds the 10-size set rendered
+  from `Assets/kerf-logo.png`; `iconutil` compiles them to
+  `Resources/AppIcon.icns`. `Info.plist` flips `LSUIElement = true` so
+  the bundled launch is a true accessory app (no Dock tile, no app
+  switcher); the runtime `setActivationPolicy(.accessory)` call stays
+  as a `swift run` dev-mode fallback.
+- **`KerfResources` accessor** — wraps `Bundle.module` so the same code
+  loads `kerf-logo.png` / `kerf-menubar.png` from
+  `Contents/Resources/Kerf_KerfUI.bundle/` in production and from
+  `.build/*/Kerf_KerfUI.bundle/` during `swift run`. Necessary because
+  SwiftPM's generated `Bundle.module` probes the `.app` root, which
+  `codesign --deep` rejects as "unsealed bundle root content".
+
 ### Changed
 - **Rename: `Lathe` → `Kerf`** — package, modules, bundle ID
   (`com.lathe.app` → `com.kerf.app`), env-var prefix (`LATHE_*` → `KERF_*`),

@@ -85,7 +85,7 @@ public struct KerfBrandMark: View {
 
     public var body: some View {
         ZStack {
-            if let image = NSImage(named: "kerf-logo") ?? bundledLogo() {
+            if let image = KerfResources.image(named: "kerf-logo") {
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
@@ -99,13 +99,6 @@ public struct KerfBrandMark: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-    }
-
-    private func bundledLogo() -> NSImage? {
-        guard let url = Bundle.module.url(forResource: "kerf-logo", withExtension: "png") else {
-            return nil
-        }
-        return NSImage(contentsOf: url)
     }
 }
 

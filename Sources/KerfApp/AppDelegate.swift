@@ -45,6 +45,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let prefs = AppPreferences()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Production launches set `LSUIElement = true` in Info.plist, so
+        // the activation policy is already `.accessory`. We still force it
+        // here as a belt-and-suspenders fallback for `swift run` dev mode
+        // (no bundle, no Info.plist) and for any future Xcode scheme that
+        // forgets to flip the plist.
         NSApp.setActivationPolicy(.accessory)
         menuBar.install(
             openSettings: { [weak self] in self?.settingsWindow.show() },
