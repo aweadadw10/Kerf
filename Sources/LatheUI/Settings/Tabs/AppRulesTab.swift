@@ -238,9 +238,10 @@ private struct AppRuleEditor: View {
     @Binding var rule: AppRule
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 28) {
             metadata
             promptBlock
+            placeholderBlock
         }
     }
 
@@ -269,11 +270,15 @@ private struct AppRuleEditor: View {
             Text("System Prompt")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
-            LatheTextArea(text: $rule.systemPrompt, minHeight: 180)
+            LatheTextArea(text: $rule.systemPrompt, minHeight: 160)
             Text("⌃⌥⇧K 在此 App 触发时，这段会作为 System 角色发给模型。Scene 的指令以 User 角色追加。")
                 .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(.tertiary)
         }
+    }
+
+    private var placeholderBlock: some View {
+        PlaceholderEditor(placeholders: $rule.emptyPlaceholders)
     }
 
     private func labeledField<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
@@ -284,5 +289,115 @@ private struct AppRuleEditor: View {
                 .foregroundStyle(.secondary)
             content()
         }
+    }
+}
+
+// MARK: - Placeholder editor
+
+/// Inline editor for the per-app "treat-this-AX-value-as-empty" list.
+/// Used in the right pane of `AppRulesTab` to let users register
+/// app-specific placeholder strings (Claude desktop's
+/// `"Type / for commands"` is the prototype). Hardcoded built-ins in
+/// `SensitiveApps.builtInPlaceholders` still apply on top.
+private struct PlaceholderEditor: View {
+    @Binding var placeholders: [String]
+    @State private var draft: String = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("占位文字")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Text("(Placeholder)")
+                    .font(.system(size: 11, weight: .regular, design: .monospaced))
+                    .foregroundStyle(.tertiary)
+            }
+
+            Text("Lathe 在这个 App 里如果读到下列字符串，会当作「空字段」处理，跳过润色。例如 Claude 桌面的 Type / for commands。")
+                .font(.system(size: 11, weight: .regular))
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // Existing entries
+            if !placeholders.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(placeholders.enumerated()), id: \.offset) { offset, value in
+                        PlaceholderRow(value: value) {
+                            placeholders.remove(at: offset)
+                        }
+                        if offset != placeholders.count - 1 {
+                            SectionDivider()
+                        }
+                    }
+                }
+            }
+
+            // Add new
+            HStack(spacing: 8) {
+                LatheTextField("输入要忽略的字符串…", text: $draft, monospaced: true)
+                Button(action: commit) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(canAdd ? AnyShapeStyle(LatheTokens.accent) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
+                        .frame(width: 28, height: 26)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(canAdd ? LatheTokens.accent.opacity(0.14) : Color.primary.opacity(0.04))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(canAdd ? LatheTokens.accent.opacity(0.30) : Color.primary.opacity(0.08), lineWidth: 0.5)
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(!canAdd)
+                .keyboardShortcut(.return, modifiers: [])
+            }
+        }
+    }
+
+    private var canAdd: Bool {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmed.isEmpty && !placeholders.contains(trimmed)
+    }
+
+    private func commit() {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !placeholders.contains(trimmed) else { return }
+        placeholders.append(trimmed)
+        draft = ""
+    }
+}
+
+private struct PlaceholderRow: View {
+    let value: String
+    let onDelete: () -> Void
+
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(value)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 8)
+            Button(action: onDelete) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(hovered ? .primary : .tertiary)
+                    .frame(width: 22, height: 22)
+                    .background(
+                        Circle().fill(hovered ? Color.primary.opacity(0.08) : .clear)
+                    )
+            }
+            .buttonStyle(.plain)
+            .onHover { hovered = $0 }
+            .animation(LatheTokens.curveHover, value: hovered)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
     }
 }

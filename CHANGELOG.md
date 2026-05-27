@@ -1,0 +1,103 @@
+# Changelog
+
+All notable changes to Lathe are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+once a `1.0.0` line is cut.
+
+## [Unreleased]
+
+### Added
+- **Menu bar pause toggle** — Hotkeys can now be temporarily silenced
+  via the menu bar without unbinding them. Menu item label and status
+  icon (`sparkles` ↔ `pause.circle.fill`) reflect state. Hotkeys stay
+  registered with `KeyboardShortcuts` so settings are unaffected.
+- **Per-app placeholder editor** — `AppRule` gained an
+  `emptyPlaceholders: [String]` field, and the AppRulesTab editor
+  surfaces it as a list with monospaced rows + an inline add row.
+  `SensitiveApps.builtInPlaceholders` (e.g. Claude desktop's
+  `"Type / for commands"`) remain as defaults; user-added strings layer
+  on top via `SensitiveApps.setUserPlaceholders(_:)`, kept in sync from
+  `AppPreferences` on init + on every edit.
+- **`{num}` wildcard in `CorrectionEngine`** — Ports the OpenLess
+  `correction.rs` semantics: literal patterns containing a single
+  `{num}` placeholder match a run of Arabic digits or Chinese number
+  characters (zero / one-through-ten / hundred / thousand /
+  ten-thousand / hundred-million / `几` / `幾`, both simplified and
+  traditional). 13 new unit tests cover prefix-only, suffix-only,
+  compound Chinese numbers, malformed-rule inertness, and
+  rule-ordering semantics.
+- **`CHANGELOG.md`** and **`LICENSE`** (MIT).
+
+### Fixed
+- Persisted `AppRule` JSON without the new `emptyPlaceholders` field
+  decodes cleanly (defaults to `[]`) thanks to a custom `init(from:)`.
+
+## [0.1.0-alpha] — 2026-05-27
+
+Initial commit. End-to-end macOS AI text polish loop.
+
+### Highlights
+- **Read path**: AX `kAXSelectedTextAttribute` (Tier 1) →
+  Cmd+A + Cmd+C with UUID sentinel + clipboard restore state machine
+  (Tier 2). Never reads `kAXValueAttribute` directly (placeholder
+  bleed-through is real). Terminal-class bundle IDs are restricted to
+  Tier 1 only to avoid grabbing the entire scrollback.
+- **Polish path**: OpenAI-compatible chat completions (any provider:
+  OpenAI, DeepSeek, Anthropic compat, Ark, Ollama, LM Studio, relay
+  APIs). Non-streaming; `complete()` only — see README rationale.
+- **Write path**: `Cmd+V` (selection preserved) or `Cmd+A → Cmd+V`
+  (whole field) depending on read tier. Restore goes through
+  `ClipboardRestoreCoordinator` (latest-id + content-match guards) so
+  rapid double-firing of the hotkey doesn't corrupt the user's clipboard.
+- **Coordinator state machine**: `idle → reading → polishing → writing
+  → idle`. Length gates (`maxTextLength` hard cap, `confirmTextLength`
+  soft NSAlert), Esc-cancel via global `NSEvent` keyDown monitor
+  installed only during in-flight states, captured `AppContext` so
+  AppRule routing survives any frontmost flip from UI affordances.
+- **Settings**: 5 tabs (通用 / 模型 / 快捷键 / 应用规则 / 场景),
+  custom flat Typeless-style layout — no card-on-card chrome, just
+  hairline-divided rows; custom `LatheTextField` / `LatheStepper` /
+  `LatheTextArea` / `LatheKeyChip` replace AppKit defaults. Sidebar
+  with brand mark + nav + version footer. Settings hosted in a plain
+  `NSWindow` (SwiftUI `Settings` scene's `showSettingsWindow:`
+  selector doesn't work in accessory-policy menu-bar apps).
+- **Scene panel**: nonactivating `NSPanel` with double-bezel vanta +
+  onyx surface, emerald-tinted selection wash, keyboard nav
+  (↑↓ / ↵ / 1-9 / esc), dismiss-on-resign-key.
+- **Toast**: vantablack capsule with vibrancy backing, white text,
+  SF Symbol icon badge, animated emerald conic-gradient ring during
+  in-flight states. Persistent until replaced.
+- **Keychain** integration for API keys (cached `actor` to avoid
+  re-prompting the system permission dialog during a single dictation
+  cycle). `PreferencesStore` for non-secret settings.
+- **32 unit tests** — URLProtocol-stubbed LLM client (200/401/429/500
+  + decoding edge cases), Coordinator state machine (empty/blocked/
+  unauthorized/state-progression/re-entrant/length-threshold/confirm-
+  handler paths), `ClipboardRestoreCoordinator` actor, `SentinelToken`,
+  `PromptBuilder`, `CorrectionEngine` (literal substitution).
+
+### Design decisions documented
+- **No streaming**: write tier is whole-string Cmd+A+Cmd+V; streaming
+  would interleave tokens with field state mid-paste, complicate undo,
+  and force TIS input-source switching for CJK IMEs. Reliability wins.
+- **AX value never read directly**: Claude desktop, VSCode, similar
+  apps expose placeholder text via `kAXValueAttribute`. The Cmd+A+C
+  sentinel round-trip is the only universal "is there real content?"
+  signal. Mirrors OpenLess `selection.rs`.
+- **Toast + ScenePanel stay dark always** (Lathe-identity surfaces).
+  Settings respects system theme.
+
+### Not in 0.1.0
+- History pane / undo affordance
+- Per-app placeholder UI _(added in Unreleased)_
+- `{num}` wildcard in CorrectionEngine _(added in Unreleased)_
+- Menu bar pause toggle _(added in Unreleased)_
+- Sparkle auto-update
+- DMG packaging and ad-hoc signing script
+- Proper Xcode `.app` bundle target with `LSUIElement = true` in
+  Info.plist (currently sets `.accessory` activation policy at runtime)
+- Onboarding wizard wired to first launch
+
+[Unreleased]: https://example.com/lathe/compare/v0.1.0-alpha...HEAD
+[0.1.0-alpha]: https://example.com/lathe/releases/tag/v0.1.0-alpha

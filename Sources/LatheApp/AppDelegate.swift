@@ -28,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// app still sees the key event.
     private var escMonitor: Any?
 
+    /// True while menu-bar Pause is on. Used to short-circuit hotkey
+    /// callbacks; we don't actually unregister with KeyboardShortcuts so
+    /// the user's bindings stay intact.
+    private var paused: Bool = false
+
     /// Settings window is an AppKit-hosted SwiftUI view because SwiftUI's
     /// `Settings { ... }` scene + `showSettingsWindow:` selector doesn't work
     /// reliably in accessory-policy menu-bar apps.
@@ -41,14 +46,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        menuBar.install { [weak self] in
-            self?.settingsWindow.show()
-        }
+        menuBar.install(
+            openSettings: { [weak self] in self?.settingsWindow.show() },
+            togglePause: { [weak self] in self?.togglePause() }
+        )
 
         checkAndReportAccessibilityStatus()
         bootstrapCoordinator()
         observePreferenceChanges()
         startHotkeys()
+    }
+
+    // MARK: - Pause / resume
+
+    private func togglePause() {
+        paused.toggle()
+        menuBar.setPaused(paused)
+        if paused {
+            terminal("[pause] Hotkeys silenced.")
+            ToastNotification.shared.show("Lathe 已暂停", kind: .info, duration: 1.6)
+        } else {
+            terminal("[pause] Hotkeys resumed.")
+            ToastNotification.shared.show("Lathe 已恢复", kind: .success, duration: 1.6)
+        }
     }
 
     // MARK: - Permissions
@@ -173,6 +193,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOptimize: { [weak self] in
                 Task { @MainActor in
                     guard let self else { return }
+                    if self.paused {
+                        self.terminal("[pause] ⌃⌥⇧K ignored (Lathe paused)")
+                        return
+                    }
                     // Capture context immediately, before any potential UI flips.
                     let ctx = AppContext.current()
                     self.logAXSnapshot(prefix: "⌃⌥⇧K")
@@ -185,7 +209,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             onScenePanel: { [weak self] in
                 Task { @MainActor in
-                    self?.handleScenePanelHotkey()
+                    guard let self else { return }
+                    if self.paused {
+                        self.terminal("[pause] ⌃⌥⇧J ignored (Lathe paused)")
+                        return
+                    }
+                    self.handleScenePanelHotkey()
                 }
             }
         )

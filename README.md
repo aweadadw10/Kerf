@@ -160,4 +160,4 @@ Each Swift file points back to the corresponding [OpenLess](/Users/wlw/code/ai/o
 
 ## License
 
-TBD.
+MIT — see [`LICENSE`](LICENSE). Changelog in [`CHANGELOG.md`](CHANGELOG.md).

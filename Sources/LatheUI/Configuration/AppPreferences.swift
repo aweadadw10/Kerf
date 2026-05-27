@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import LatheCore
 import LatheData
 import LatheServices
 
@@ -57,7 +58,23 @@ public final class AppPreferences: ObservableObject {
         self.apiKey = ""
 
         loadAPIKey()
+        Self.publishPlaceholders(from: self.appRules)
         installAutoSave()
+    }
+
+    /// Compose `[bundleID: Set<placeholder>]` from the current rule list and
+    /// push it into `SensitiveApps`. Called on init + every time appRules
+    /// changes so the read path always sees fresh user placeholders.
+    private static func publishPlaceholders(from rules: [AppRule]) {
+        var dict = [String: Set<String>]()
+        for rule in rules where rule.enabled && !rule.emptyPlaceholders.isEmpty {
+            let trimmed = rule.emptyPlaceholders
+                .map { $0 }                        // already strings
+                .filter { !$0.isEmpty }
+            if trimmed.isEmpty { continue }
+            dict[rule.bundleID, default: []].formUnion(trimmed)
+        }
+        SensitiveApps.setUserPlaceholders(dict)
     }
 
     // MARK: - Async Keychain load
@@ -97,7 +114,10 @@ public final class AppPreferences: ObservableObject {
         $appRules
             .dropFirst()
             .debounce(for: debounce, scheduler: DispatchQueue.main)
-            .sink { prefs.set($0, forKey: PreferencesStore.Keys.appRules) }
+            .sink { rules in
+                prefs.set(rules, forKey: PreferencesStore.Keys.appRules)
+                Self.publishPlaceholders(from: rules)
+            }
             .store(in: &saveCancellables)
 
         $defaultSystemPrompt
