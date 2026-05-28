@@ -11,6 +11,24 @@ once a `1.0.0` line is cut.
 
 ### Added
 
+- **Disable LLM thinking mode by default** — Kerf is a low-latency
+  text-polish tool, so reasoning-capable models (OpenAI o-series /
+  GPT-5 thinking, DeepSeek-V3.x, Qwen3, Claude thinking variants via
+  proxies) used to add 5–30 s of reasoning tokens per polish for zero
+  quality gain. `ProviderConfig` gains a new `disableThinking: Bool`
+  (default `true`); `OpenAICompatibleClient.encodeBody` switched from
+  a fixed `Codable` struct to a `[String: Any]` dictionary so it can
+  splice three vendor-specific flags when enabled:
+  - `"reasoning_effort": "minimal"` — OpenAI o-series / GPT-5 thinking
+  - `"enable_thinking": false` — DeepSeek-V3.x, Qwen3, several CN vendors
+  - `"thinking": {"type": "disabled"}` — Anthropic via OpenAI-compatible
+    proxies
+  Vendors that don't recognize a field just ignore it (the
+  OpenAI-compatible spec is lenient about extras). Custom `init(from:)`
+  on `ProviderConfig` keeps the persisted JSON written before the new
+  field decodable (defaults missing field to `true`). 5 new tests
+  (53/53 total) lock the wire shape + Codable migration.
+
 - **Bilingual README + CHANGELOG** — English-default `README.md` /
   `CHANGELOG.md` with Simplified Chinese siblings (`*.zh-CN.md`).
   Both files cross-link via a header switcher.

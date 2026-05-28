@@ -13,13 +13,31 @@ public struct ProviderConfig: Codable, Hashable, Sendable {
     public var temperature: Double
     public var requestTimeoutSeconds: Int
 
+    /// Whether to instruct the model to **skip** its reasoning / "thinking"
+    /// phase before answering. Defaults to `true` because Kerf's whole UX
+    /// is "press hotkey → text replaced in place"; an extra 5–30s of
+    /// reasoning tokens is wasted latency and money for short polish
+    /// tasks. We send the disable flags for every family we know about:
+    ///
+    /// - `reasoning_effort: "minimal"` — OpenAI o-series / GPT-5 thinking
+    /// - `enable_thinking: false` — DeepSeek-V3.x, Qwen3, several Chinese
+    ///   vendors
+    /// - `thinking: {type: "disabled"}` — Anthropic via OpenAI-compatible
+    ///   proxies
+    ///
+    /// Vendors that don't recognize a given field just ignore it (the
+    /// OpenAI-compatible spec is lenient about extras). Power users
+    /// wanting reasoning-on can flip this to `false`.
+    public var disableThinking: Bool
+
     public init(
         displayName: String = "OpenAI",
         baseURL: String = "https://api.openai.com/v1",
         model: String = "gpt-4o-mini",
         extraHeaders: [String: String] = [:],
         temperature: Double = 0.3,
-        requestTimeoutSeconds: Int = 30
+        requestTimeoutSeconds: Int = 30,
+        disableThinking: Bool = true
     ) {
         self.displayName = displayName
         self.baseURL = baseURL
@@ -27,5 +45,29 @@ public struct ProviderConfig: Codable, Hashable, Sendable {
         self.extraHeaders = extraHeaders
         self.temperature = temperature
         self.requestTimeoutSeconds = requestTimeoutSeconds
+        self.disableThinking = disableThinking
+    }
+
+    // MARK: - Codable migration
+
+    /// Custom decoder so persisted JSON written before `disableThinking`
+    /// existed (v0.1.0-alpha and the early Unreleased work) loads cleanly
+    /// and defaults the new field to `true`. Without this, existing user
+    /// preferences would fail to decode after upgrade and Kerf would
+    /// silently reset the entire provider config.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.displayName = try c.decode(String.self, forKey: .displayName)
+        self.baseURL = try c.decode(String.self, forKey: .baseURL)
+        self.model = try c.decode(String.self, forKey: .model)
+        self.extraHeaders = try c.decode([String: String].self, forKey: .extraHeaders)
+        self.temperature = try c.decode(Double.self, forKey: .temperature)
+        self.requestTimeoutSeconds = try c.decode(Int.self, forKey: .requestTimeoutSeconds)
+        self.disableThinking = try c.decodeIfPresent(Bool.self, forKey: .disableThinking) ?? true
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case displayName, baseURL, model, extraHeaders, temperature
+        case requestTimeoutSeconds, disableThinking
     }
 }

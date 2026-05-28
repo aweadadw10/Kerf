@@ -71,6 +71,51 @@ final class OpenAICompatibleClientTests: XCTestCase {
         }
     }
 
+    // MARK: - Request body — disable-thinking flags
+
+    func test_body_carries_disable_thinking_flags_by_default() throws {
+        // Default ProviderConfig() has disableThinking = true, so a fresh
+        // client should send the full disable set every request. This is
+        // the *production* path — losing it would silently regress
+        // latency on any reasoning-capable model the user points at.
+        let client = makeClient()
+        let data = try client.encodeBody(
+            messages: [LLMMessage(role: .user, content: "ping")],
+            temperature: 0.3
+        )
+        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+
+        XCTAssertEqual(json["reasoning_effort"] as? String, "minimal",
+                       "OpenAI o-series / GPT-5 thinking flag missing")
+        XCTAssertEqual(json["enable_thinking"] as? Bool, false,
+                       "DeepSeek-V3.x / Qwen3 flag missing")
+        let thinking = json["thinking"] as? [String: String]
+        XCTAssertEqual(thinking?["type"], "disabled",
+                       "Anthropic-style thinking-disabled object missing")
+        // Sanity: the regular fields are still there.
+        XCTAssertEqual(json["stream"] as? Bool, false)
+        XCTAssertEqual(json["model"] as? String, "gpt-4o-mini")
+    }
+
+    func test_body_omits_disable_flags_when_user_opts_in() throws {
+        // Power users running on a reasoning-capable model who genuinely
+        // want the thinking phase can flip disableThinking = false. The
+        // wire body should then look like the original (pre-feature)
+        // shape — no reasoning_effort, no enable_thinking, no thinking
+        // object — to avoid muddying the request with vendor-specific
+        // hints the user explicitly didn't ask for.
+        let config = ProviderConfig(disableThinking: false)
+        let client = OpenAICompatibleClient(config: config, apiKeyProvider: { "k" })
+        let data = try client.encodeBody(
+            messages: [LLMMessage(role: .user, content: "ping")],
+            temperature: 0.3
+        )
+        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        XCTAssertNil(json["reasoning_effort"])
+        XCTAssertNil(json["enable_thinking"])
+        XCTAssertNil(json["thinking"])
+    }
+
     // MARK: - HTTP status mapping (end-to-end via stub URLProtocol)
 
     func test_200_returns_content() async throws {

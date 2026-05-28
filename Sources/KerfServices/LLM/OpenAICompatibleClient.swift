@@ -55,14 +55,45 @@ public final class OpenAICompatibleClient: LLMProvider {
             req.setValue(v, forHTTPHeaderField: k)
         }
 
-        let body = ChatCompletionRequest(
-            model: config.model,
-            messages: messages,
-            temperature: temperature,
-            stream: false
-        )
-        req.httpBody = try JSONEncoder().encode(body)
+        req.httpBody = try encodeBody(messages: messages, temperature: temperature)
         return req
+    }
+
+    /// Build the JSON request body. We don't use a `Codable` struct because
+    /// the disable-thinking flags vary by vendor and some take nested
+    /// objects (e.g. `thinking: {type: "disabled"}`). Building a
+    /// `[String: Any]` and using `JSONSerialization` keeps the dynamic
+    /// shape readable; we keep the dictionary ordered for predictable
+    /// test diffs by writing keys in the same sequence every time.
+    func encodeBody(messages: [LLMMessage], temperature: Double) throws -> Data {
+        var body: [String: Any] = [
+            "model": config.model,
+            "messages": messages.map { [
+                "role": $0.role.rawValue,
+                "content": $0.content,
+            ] },
+            "temperature": temperature,
+            "stream": false,
+        ]
+        if config.disableThinking {
+            // OpenAI o-series / GPT-5 thinking. `minimal` is the lowest
+            // legal value; older models that don't know the field ignore
+            // it. Some Azure deployments reject unknown enums — we
+            // intentionally use the OpenAI spelling because that's the
+            // de-facto compatible surface every vendor mirrors.
+            body["reasoning_effort"] = "minimal"
+
+            // DeepSeek-V3.x, Qwen3, and several Chinese vendors. Boolean
+            // toggle at the top level of the request.
+            body["enable_thinking"] = false
+
+            // Anthropic via OpenAI-compatible proxies (Claude 3.7+ /
+            // Sonnet 4 thinking models). Object-typed because the same
+            // field with `type: "enabled"` carries a `budget_tokens`
+            // child — we just send the disabled shape.
+            body["thinking"] = ["type": "disabled"]
+        }
+        return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
     }
 
     /// Compose `<baseURL>/chat/completions`, tolerating trailing slashes on
@@ -133,12 +164,10 @@ public final class OpenAICompatibleClient: LLMProvider {
 
 // MARK: - Wire types
 
-struct ChatCompletionRequest: Encodable {
-    let model: String
-    let messages: [LLMMessage]
-    let temperature: Double
-    let stream: Bool
-}
+// Request body is built dynamically via `JSONSerialization` (see
+// `encodeBody`) because the disable-thinking flags vary per vendor and
+// some take nested objects. The response shape is stable enough to stay
+// a `Codable` struct.
 
 struct ChatCompletionResponse: Decodable {
     struct Choice: Decodable {
