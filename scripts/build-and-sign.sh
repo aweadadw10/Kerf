@@ -25,11 +25,20 @@ CONTENTS="$APP_DIR/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 
-# Resolve the swift build output directory for the current arch.
-BUILD_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+# Build a universal (arm64 + x86_64) binary. Single-arch arm64 builds
+# silently fail to launch on Intel Macs — launchd rejects an
+# architecture-mismatched binary without any user-visible error, which
+# was exactly the bug a v0.1.0 alpha tester hit: ran `xattr -cr ...`,
+# opened Kerf, nothing happened. The Sparkle.framework SwiftPM
+# distributes is already universal, so this just brings the main binary
+# into line. `--arch arm64 --arch x86_64` produces the universal binary
+# under .build/apple/Products/Release/ (different layout from the
+# per-arch debug/release directories).
+ARCHES=( "--arch" "arm64" "--arch" "x86_64" )
+BUILD_DIR="$(swift build -c "$CONFIG" "${ARCHES[@]}" --show-bin-path)"
 
-echo "▶ Building $APP_NAME ($CONFIG)…"
-swift build -c "$CONFIG"
+echo "▶ Building $APP_NAME ($CONFIG, universal arm64 + x86_64)…"
+swift build -c "$CONFIG" "${ARCHES[@]}"
 
 echo "▶ Wiping previous bundle at $APP_DIR…"
 rm -rf "$APP_DIR"
@@ -53,15 +62,21 @@ for bundle in "$BUILD_DIR"/*.bundle; do
 done
 shopt -u nullglob
 
-# Embed Sparkle.framework into Contents/Frameworks/. Sparkle 2.x ships as
-# a binary xcframework via SwiftPM; the per-arch Sparkle.framework lands
-# next to the binary at .build/<arch>/<config>/Sparkle.framework. It
-# carries XPC services (`Contents/XPCServices/`) and an `Updater.app`
-# helper inside, so the source-of-truth copy is fully self-contained —
-# just drop it into the .app, fix the executable's @rpath search list
-# so dyld looks in Contents/Frameworks/ instead of Contents/MacOS/, and
-# codesign --deep takes care of the rest.
-SPARKLE_SRC="$BUILD_DIR/Sparkle.framework"
+# Embed Sparkle.framework into Contents/Frameworks/. Sparkle 2.x ships
+# as a binary xcframework via SwiftPM. Layout differs between the two
+# build paths we use:
+#   - single-arch build: .build/<arch>/<config>/Sparkle.framework
+#   - universal build:   .build/apple/Products/Release/Frameworks/Sparkle.framework
+# Prefer the Frameworks/ subdir first (universal layout) and fall back
+# to the flat layout for single-arch dev builds. Sparkle's
+# Contents/XPCServices/ + Updater.app are bundled inside the framework
+# either way, so this single copy gives us the whole helper chain.
+SPARKLE_SRC=""
+if [[ -d "$BUILD_DIR/Frameworks/Sparkle.framework" ]]; then
+    SPARKLE_SRC="$BUILD_DIR/Frameworks/Sparkle.framework"
+elif [[ -d "$BUILD_DIR/Sparkle.framework" ]]; then
+    SPARKLE_SRC="$BUILD_DIR/Sparkle.framework"
+fi
 if [[ -d "$SPARKLE_SRC" ]]; then
     echo "▶ Embedding Sparkle.framework…"
     mkdir -p "$CONTENTS/Frameworks"
