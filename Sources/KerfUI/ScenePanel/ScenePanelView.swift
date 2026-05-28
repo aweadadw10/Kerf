@@ -10,19 +10,27 @@ public struct ScenePanelView: View {
     let scenes: [KerfData.Scene]
     let onPick: (KerfData.Scene) -> Void
     let onCancel: () -> Void
+    /// Invoked when the user clicks the gear button in the header. The
+    /// controller dismisses the panel as part of this (Settings stealing
+    /// key focus triggers our resign-key observer), so callers only need
+    /// to bring the Settings window forward.
+    let onOpenSettings: () -> Void
 
     @State private var index: Int = 0
     @State private var monitor: Any?
     @State private var presented = false
+    @State private var settingsHovered = false
 
     public init(
         scenes: [KerfData.Scene],
         onPick: @escaping (KerfData.Scene) -> Void,
-        onCancel: @escaping () -> Void
+        onCancel: @escaping () -> Void,
+        onOpenSettings: @escaping () -> Void
     ) {
         self.scenes = scenes
         self.onPick = onPick
         self.onCancel = onCancel
+        self.onOpenSettings = onOpenSettings
     }
 
     public var body: some View {
@@ -107,27 +115,41 @@ public struct ScenePanelView: View {
 
             Spacer()
 
-            countChip
+            settingsButton
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
     }
 
-    private var countChip: some View {
-        Text("\(scenes.count)")
-            .font(.system(size: 10, weight: .medium, design: .monospaced))
-            .tracking(0.4)
-            .foregroundStyle(KerfTokens.textTertiary)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(KerfTokens.surfaceObsidian)
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(KerfTokens.hairline, lineWidth: 0.5)
-            )
+    /// Header-right gear button. Replaces what used to be a passive count
+    /// chip — that read as decorative noise, and the menu bar entry to
+    /// Settings is too small for new users to discover. Putting an explicit
+    /// Settings affordance on every scene-panel invocation puts Settings
+    /// one click away from the most-used Kerf surface.
+    private var settingsButton: some View {
+        Button(action: {
+            onOpenSettings()
+        }) {
+            Image(systemName: "gearshape")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(settingsHovered ? KerfTokens.textPrimary : KerfTokens.textSecondary)
+                .frame(width: 22, height: 18)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(settingsHovered ? KerfTokens.accent.opacity(0.18) : KerfTokens.surfaceObsidian)
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            settingsHovered ? KerfTokens.accent.opacity(0.35) : KerfTokens.hairline,
+                            lineWidth: 0.5
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .help(L10n.t("menu.preferences"))
+        .onHover { settingsHovered = $0 }
+        .animation(KerfTokens.curveHover, value: settingsHovered)
     }
 
     // MARK: - List

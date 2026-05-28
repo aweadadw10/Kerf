@@ -311,7 +311,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Always show the panel and let the post-pick read (Cmd+A → Cmd+C
         // with sentinel) decide whether there's real content. Worst case:
         // user picks a scene on a truly empty field and sees an empty toast.
-        scenePanel.show(scenes: prefs.scenes) { [weak self] selection in
+        scenePanel.show(
+            scenes: prefs.scenes,
+            onOpenSettings: { [weak self] in self?.settingsWindow.show() }
+        ) { [weak self] selection in
             Task { @MainActor in
                 guard let self else { return }
                 let scene = selection.scene

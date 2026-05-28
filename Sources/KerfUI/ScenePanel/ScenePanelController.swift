@@ -26,6 +26,7 @@ public final class ScenePanelController {
 
     private var panel: NSPanel?
     private var onPick: ((Selection) -> Void)?
+    private var onOpenSettings: (() -> Void)?
     private var scenes: [KerfData.Scene] = []
     private var capturedContext: AppContext?
     private var previousApp: NSRunningApplication?
@@ -33,7 +34,11 @@ public final class ScenePanelController {
 
     public init() {}
 
-    public func show(scenes: [KerfData.Scene], onPick: @escaping (Selection) -> Void) {
+    public func show(
+        scenes: [KerfData.Scene],
+        onOpenSettings: @escaping () -> Void,
+        onPick: @escaping (Selection) -> Void
+    ) {
         // 1) Capture the user's frontmost app BEFORE the panel does anything.
         //    `frontmostApplication` is the most-recently-activated app; even
         //    with a nonactivating panel, Kerf should not show up here.
@@ -43,6 +48,7 @@ public final class ScenePanelController {
         self.capturedContext = ctx
         self.scenes = scenes
         self.onPick = onPick
+        self.onOpenSettings = onOpenSettings
 
         // 2) Build / refresh panel content. Content view is rebuilt every show
         //    so scenes edits from Settings land immediately.
@@ -50,7 +56,8 @@ public final class ScenePanelController {
         panel.contentView = NSHostingView(rootView: ScenePanelView(
             scenes: scenes,
             onPick: { [weak self] picked in self?.commitPick(picked) },
-            onCancel: { [weak self] in self?.hide() }
+            onCancel: { [weak self] in self?.hide() },
+            onOpenSettings: { [weak self] in self?.commitOpenSettings() }
         ))
         positionInActiveScreen(panel)
         panel.makeKeyAndOrderFront(nil)
@@ -86,6 +93,19 @@ public final class ScenePanelController {
             NotificationCenter.default.removeObserver(observer)
             resignKeyObserver = nil
         }
+    }
+
+    /// Gear-button path. Closes the scene picker immediately so it's not
+    /// stacked behind the Settings window, then asks the caller to bring
+    /// up Settings. The caller's handler typically does
+    /// `NSApp.activate(...) + makeKeyAndOrderFront(...)`; we don't need
+    /// the previous-app reactivation dance that `commitPick` does because
+    /// the user is choosing to switch context to Settings, not return to
+    /// their original input field.
+    private func commitOpenSettings() {
+        let handler = self.onOpenSettings
+        hide()
+        handler?()
     }
 
     private func commitPick(_ scene: KerfData.Scene) {
