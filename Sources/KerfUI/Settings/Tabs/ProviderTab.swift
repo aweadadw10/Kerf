@@ -144,9 +144,13 @@ public struct ProviderTab: View {
                         .font(.system(size: 11))
                     Text(msg)
                         .font(.system(size: 11.5))
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
                 }
                 .foregroundStyle(KerfTokens.danger)
+                // Tooltip exposes the full error — server responses can
+                // be much longer than the visible badge width.
+                .help(msg)
             }
         }
     }
@@ -189,14 +193,38 @@ public struct ProviderTab: View {
                 temperature: 0
             )
             testResult = .success("OK · \(reply.prefix(20))")
-        } catch LLMError.unauthorized {
-            testResult = .failure(L10n.t("provider.test.fail.unauthorized"))
-        } catch LLMError.rateLimited {
-            testResult = .failure(L10n.t("provider.test.fail.rateLimited"))
-        } catch LLMError.timeout {
-            testResult = .failure(L10n.t("provider.test.fail.timeout"))
+        } catch let err as LLMError {
+            // Friendly per-case message. Previously the catch-all swallowed
+            // .badResponse / .network / .decoding / .cancelled and showed
+            // Swift's generic "未能完成操作 (KerfServices.LLMError error N.)"
+            // template — useless for diagnosing what actually went wrong.
+            testResult = .failure(friendlyMessage(for: err))
         } catch {
             testResult = .failure(error.localizedDescription)
+        }
+    }
+
+    /// Translate an `LLMError` into a user-facing string. `.badResponse`
+    /// and `.network` carry an embedded detail (HTTP status + body
+    /// preview, URLError description) — surface it so the user can tell
+    /// the difference between "wrong Base URL" and "model rejected our
+    /// request body".
+    private func friendlyMessage(for err: LLMError) -> String {
+        switch err {
+        case .unauthorized:
+            return L10n.t("provider.test.fail.unauthorized")
+        case .rateLimited:
+            return L10n.t("provider.test.fail.rateLimited")
+        case .timeout:
+            return L10n.t("provider.test.fail.timeout")
+        case .badResponse(let detail):
+            return "\(L10n.t("coord.fail.llm_generic", detail))"
+        case .network(let detail):
+            return "\(L10n.t("coord.fail.llm_generic", detail))"
+        case .decoding(let detail):
+            return "\(L10n.t("coord.fail.llm_generic", detail))"
+        case .cancelled:
+            return L10n.t("coord.fail.cancelled")
         }
     }
 }
