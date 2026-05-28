@@ -87,7 +87,32 @@ public struct PromptBuilder: Sendable {
         let system = appRule?.systemPrompt.isEmpty == false
             ? appRule!.systemPrompt
             : defaultSystemPrompt
-        let user = "\(scene.instruction)\n\n---\n\(text)"
+
+        // Wrap the real input in unambiguous `<USER_INPUT>` tags and
+        // remind the model explicitly that the scene's "# 示例" block
+        // is illustrative-only. Real-world bug that motivated this:
+        // user typed a single particle 「哦」 in WeChat. Because the
+        // scene's example *input* text also contained 「哦」, the model
+        // pattern-matched the whole example pair and returned the
+        // example's *output* ("目前没什么大问题，缓存策略需要调整…")
+        // verbatim — completely ignoring the real input. Tag-based
+        // framing is the universally-supported way to disambiguate
+        // "task content" from "actual content to process" in instruct
+        // models (Claude, GPT, DeepSeek, Qwen, Gemini all parse it
+        // correctly).
+        let user = """
+        \(scene.instruction)
+
+        ────────────────────────────────────────
+        请按上面的任务说明，**只处理** <USER_INPUT> 标签内的文本本身。
+        示例 / 反例只是说明，**不要** 把它们当成输入，**不要** 把示例
+        的输出复用为本次的回答。
+
+        <USER_INPUT>
+        \(text)
+        </USER_INPUT>
+        """
+
         return [
             LLMMessage(role: .system, content: system),
             LLMMessage(role: .user, content: user),
