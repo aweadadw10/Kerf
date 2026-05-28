@@ -85,8 +85,8 @@ final class OpenAICompatibleClientTests: XCTestCase {
         )
         let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
 
-        XCTAssertEqual(json["reasoning_effort"] as? String, "minimal",
-                       "OpenAI o-series / GPT-5 thinking flag missing")
+        XCTAssertEqual(json["reasoning_effort"] as? String, "low",
+                       "OpenAI o-series reasoning_effort missing — note we use 'low' not 'minimal' because older Pydantic-validated servers reject 'minimal' (GPT-5-only enum value)")
         XCTAssertEqual(json["enable_thinking"] as? Bool, false,
                        "DeepSeek-V3.x / Qwen3 flag missing")
         let thinking = json["thinking"] as? [String: String]

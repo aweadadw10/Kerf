@@ -19,7 +19,10 @@ once a `1.0.0` line is cut.
   (default `true`); `OpenAICompatibleClient.encodeBody` switched from
   a fixed `Codable` struct to a `[String: Any]` dictionary so it can
   splice three vendor-specific flags when enabled:
-  - `"reasoning_effort": "minimal"` — OpenAI o-series / GPT-5 thinking
+  - `"reasoning_effort": "low"` — OpenAI o-series / GPT-5 thinking
+    (we tried `"minimal"` first; older Pydantic-validated servers
+    running the original `low | medium | high` enum reject it with
+    HTTP 400)
   - `"enable_thinking": false` — DeepSeek-V3.x, Qwen3, several CN vendors
   - `"thinking": {"type": "disabled"}` — Anthropic via OpenAI-compatible
     proxies

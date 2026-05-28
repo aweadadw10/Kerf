@@ -76,12 +76,14 @@ public final class OpenAICompatibleClient: LLMProvider {
             "stream": false,
         ]
         if config.disableThinking {
-            // OpenAI o-series / GPT-5 thinking. `minimal` is the lowest
-            // legal value; older models that don't know the field ignore
-            // it. Some Azure deployments reject unknown enums — we
-            // intentionally use the OpenAI spelling because that's the
-            // de-facto compatible surface every vendor mirrors.
-            body["reasoning_effort"] = "minimal"
+            // OpenAI o-series / GPT-5 thinking. `low` is the broadly
+            // supported minimum across all OpenAI-compatible servers we
+            // tested. `minimal` is a GPT-5-only addition (Aug 2025) and
+            // gets rejected by Pydantic-validated servers running the
+            // older `low | medium | high` enum:
+            //   {"error":{"code":"400","message":"Input should be 'low',
+            //   'medium' or 'high', input='minimal'"}}
+            body["reasoning_effort"] = "low"
 
             // DeepSeek-V3.x, Qwen3, and several Chinese vendors. Boolean
             // toggle at the top level of the request.
