@@ -42,6 +42,10 @@ ICNS = ROOT / "Resources" / "AppIcon.icns"
 MENUBAR_PNG = ROOT / "Sources" / "KerfUI" / "Resources" / "kerf-menubar.png"
 ASSETS_MENUBAR = ROOT / "Assets" / "kerf-menubar.png"
 ASSETS_DOCK = ROOT / "Assets" / "kerf-dock.png"
+# Brand mark surfaced inside the app (Settings sidebar via KerfBrandMark,
+# onboarding wizard welcome step). Same artwork as the dock icon — keeps
+# the visual identity coherent across menu bar, dock, and in-app surfaces.
+LOGO_PNG = ROOT / "Sources" / "KerfUI" / "Resources" / "kerf-logo.png"
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -238,6 +242,13 @@ def main():
     dock = render_dock_icon(1024)
     dock.save(ASSETS_DOCK, "PNG")
     print(f"  → {ASSETS_DOCK}")
+
+    # Same master also serves as the in-app brand mark. KerfBrandMark
+    # renders at ~26pt in the Settings sidebar — Lanczos-downscaled at
+    # runtime by SwiftUI. Bundling the full 1024 master keeps Retina
+    # crisp and the file is only ~30 KB.
+    dock.save(LOGO_PNG, "PNG")
+    print(f"  → {LOGO_PNG}")
 
     print("▶ Slicing AppIcon.iconset + compiling .icns…")
     write_dock_iconset(dock)
