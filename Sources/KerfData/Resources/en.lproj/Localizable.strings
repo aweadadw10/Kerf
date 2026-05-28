@@ -102,3 +102,111 @@
    ────────────────────────────────────────────────────────── */
 "scenePanel.hint.navigate" = "↑↓ select · ↵ confirm · esc cancel · 1-9 jump";
 "scenePanel.empty"         = "No scenes yet";
+"scenePanel.hint.nav"      = "navigate";
+"scenePanel.hint.select"   = "select";
+"scenePanel.hint.quick"    = "quick";
+"scenePanel.hint.close"    = "close";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → General tab
+   ────────────────────────────────────────────────────────── */
+"general.section.defaultPrompt" = "Default Prompt";
+"general.prompt.subtitle"       = "Used when no App Rule matches. Per-app prompts live in the App Rules tab.";
+"general.section.lengthLimits"  = "Length Limits";
+"general.confirm.title"         = "Confirmation Threshold";
+"general.confirm.subtitle"      = "Above this count you'll see a confirm dialog to avoid wasting tokens accidentally.";
+"general.maxlen.title"          = "Hard Limit";
+"general.maxlen.subtitle"       = "Above this count, polish requests are rejected outright.";
+"general.limits.warning"        = "Confirmation threshold ≥ hard limit; the confirm dialog will never fire.";
+"general.section.shortcuts"     = "Quick Actions";
+"general.esc.title"             = "Cancel Current Polish";
+"general.esc.subtitle"          = "Press Esc mid-flow to cancel instantly; nothing is written back.";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → Provider tab
+   ────────────────────────────────────────────────────────── */
+"provider.section.title"        = "OpenAI-Compatible Service";
+"provider.displayName"          = "Display Name";
+"provider.baseURL.subtitle"     = "Any endpoint that speaks /chat/completions.";
+"provider.apiKey.subtitle"      = "Stored in the system Keychain; never written to disk in plaintext.";
+"provider.temperature.subtitle" = "0 = deterministic, 1 = most creative. Polish typically wants 0.2 – 0.5.";
+"provider.test.section"         = "Connection Test";
+"provider.test.subtitle"        = "Send a \"ping\" to verify Base URL + Key + Model are working.";
+"provider.test.testing"         = "Testing…";
+"provider.test.button"          = "Test Connection";
+"provider.test.fail.unauthorized" = "401/403 — bad key or URL";
+"provider.test.fail.rateLimited"  = "429 — rate limited";
+"provider.test.fail.timeout"      = "Request timed out";
+"provider.tips.section"         = "Tips";
+"provider.tips.commonURLs"      = "Common Base URLs:";
+"provider.tips.envOverride"     = "KERF_* env vars override these settings (handy for dev).";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → Shortcuts tab
+   ────────────────────────────────────────────────────────── */
+"shortcuts.section.title"   = "Global Shortcuts";
+"shortcuts.silent.subtitle" = "Read the focused field, polish with the default scene, write back.";
+"shortcuts.scene.subtitle"  = "Open the scene picker; polish with whichever scene you select.";
+"shortcuts.footnote.howto"  = "Click the right-hand box to record; Esc cancels; Delete clears the binding so you can re-record.";
+"shortcuts.footnote.tip"    = "Changes take effect immediately. ⌃⌥⇧ combinations are recommended to avoid conflicts with system / app shortcuts.";
+"shortcuts.recorder.placeholder" = "Click to record";
+"shortcuts.reset.help"      = "Restore default shortcut";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → App Rules tab
+   ────────────────────────────────────────────────────────── */
+"appRules.footnote"         = "When a rule matches, ⌃⌥⇧K in that app uses the rule's System Prompt instead of the default.";
+"appRules.add.button"       = "Add App";
+"appRules.remove.button"    = "Remove";
+"appRules.count"            = "%d rules";
+"appRules.empty"            = "No rules yet";
+"appRules.unselected"       = "Pick a rule on the left, or add a new one.";
+"appRules.picker.title"     = "Choose an app to add a rule for";
+"appRules.picker.message"   = "Pick a .app — Kerf will use this rule's System Prompt when ⌃⌥⇧K fires inside it.";
+"appRules.picker.prompt"    = "Choose";
+"appRules.disabled"         = "Disabled";
+"appRules.label.appName"    = "App Name";
+"appRules.label.enabled"    = "Enable this rule";
+"appRules.systemPrompt.footnote" = "When ⌃⌥⇧K fires inside this app, this text is sent as the System role. The scene's instruction is appended as the User role.";
+"appRules.placeholders.title"    = "Placeholders";
+"appRules.placeholders.footnote" = "If Kerf reads any of these strings in this app, it treats the field as empty and skips polishing. E.g. Claude desktop's \"Type / for commands\".";
+"appRules.placeholders.input"    = "Enter a string to ignore…";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → Scenes tab
+   ────────────────────────────────────────────────────────── */
+"scenes.editor.title.new"     = "Add Scene";
+"scenes.editor.title.edit"    = "Edit Scene";
+"scenes.section.default"      = "Default Scene";
+"scenes.default.title"        = "Used by ⌃⌥⇧K";
+"scenes.default.subtitle"     = "Silent polish uses this scene; ⌃⌥⇧J lets you pick from the panel.";
+"scenes.list.title"           = "Scene List";
+"scenes.add.button"           = "Add";
+"scenes.new.defaultName"      = "New Scene";
+"scenes.restoreDefault"       = "Restore Defaults";
+"scenes.edit.help"            = "Edit scene";
+"scenes.delete.help"          = "Delete scene";
+"scenes.label.name"           = "Scene Name";
+"scenes.placeholder.name"     = "e.g. Daily polish";
+"scenes.label.instruction"    = "Instruction";
+"scenes.instruction.footnote" = "The instruction is sent as the User role. e.g. \"Translate to fluent English, preserving the original tone and context.\"";
+"scenes.button.cancel"        = "Cancel";
+"scenes.button.save"          = "Save";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → History tab
+   ────────────────────────────────────────────────────────── */
+"history.header.counts"           = "Last %d polishes, capped at %d";
+"history.clearAll"                = "Clear All";
+"history.clearAll.confirm.title"  = "Clear all %d history entries?";
+"history.clearAll.confirm.action" = "Clear";
+"history.clearAll.confirm.cancel" = "Cancel";
+"history.clearAll.confirm.note"   = "This cannot be undone.";
+"history.empty.title"             = "No polish history yet";
+"history.empty.subtitle"          = "Trigger ⌃⌥⇧K or ⌃⌥⇧J; results land here automatically.";
+"history.unknownApp"              = "Unknown app";
+"history.pane.original"           = "Original";
+"history.pane.polished"           = "Polished";
+"history.delete"                  = "Delete";
+"history.copy"                    = "Copy";
+"history.copied"                  = "Copied";

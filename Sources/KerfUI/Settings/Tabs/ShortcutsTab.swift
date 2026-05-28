@@ -1,29 +1,30 @@
 import SwiftUI
 import KeyboardShortcuts
 import KerfCore
+import KerfData
 
 public struct ShortcutsTab: View {
     public init() {}
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            SettingsSection(title: "全局快捷键", systemImage: "keyboard") {
+            SettingsSection(title: L10n.t("shortcuts.section.title"), systemImage: "keyboard") {
                 KerfShortcutRow(
-                    title: "静默优化",
-                    subtitle: "读取当前输入框，用默认场景润色后写回。",
+                    title: L10n.t("menu.shortcut.silentOptimize"),
+                    subtitle: L10n.t("shortcuts.silent.subtitle"),
                     name: .silentOptimize
                 )
                 SectionDivider()
                 KerfShortcutRow(
-                    title: "场景面板",
-                    subtitle: "弹出场景选择器，挑一个场景后再润色。",
+                    title: L10n.t("menu.shortcut.scenePanel"),
+                    subtitle: L10n.t("shortcuts.scene.subtitle"),
                     name: .scenePanel
                 )
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                SettingsFootnote("点击右侧框开始录制；录制时按 Esc 取消；按 Delete 清空已有绑定后再点一次即可重新录。")
-                SettingsFootnote("快捷键修改即刻生效，无需重启。建议使用 ⌃⌥⇧ 三键组合避免与系统 / App 内快捷键冲突。")
+                SettingsFootnote(L10n.t("shortcuts.footnote.howto"))
+                SettingsFootnote(L10n.t("shortcuts.footnote.tip"))
             }
         }
     }
@@ -44,7 +45,7 @@ private struct KerfShortcutRow: View {
                 // Native recorder — Chinese placeholder when empty so users
                 // see a clear "click to record" affordance.
                 KeyboardShortcuts.Recorder(
-                    "点击录制",
+                    L10n.t("shortcuts.recorder.placeholder"),
                     name: name,
                     onChange: { _ in refreshHasShortcut() }
                 )
@@ -68,7 +69,7 @@ private struct KerfShortcutRow: View {
                         )
                 }
                 .buttonStyle(.plain)
-                .help("恢复为默认快捷键")
+                .help(L10n.t("shortcuts.reset.help"))
             }
         }
         .onAppear { refreshHasShortcut() }

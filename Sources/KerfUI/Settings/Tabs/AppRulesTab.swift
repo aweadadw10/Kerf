@@ -26,7 +26,7 @@ public struct AppRulesTab: View {
             }
             .frame(maxWidth: .infinity, minHeight: 360, alignment: .topLeading)
 
-            SettingsFootnote("命中规则后，对应 App 里触发 ⌃⌥⇧K 会用规则里的 System Prompt 替代默认提示词。")
+            SettingsFootnote(L10n.t("appRules.footnote"))
         }
     }
 
@@ -34,10 +34,10 @@ public struct AppRulesTab: View {
 
     private var toolbar: some View {
         HStack(spacing: 10) {
-            pillButton(systemImage: "plus", label: "添加 App", primary: true) {
+            pillButton(systemImage: "plus", label: L10n.t("appRules.add.button"), primary: true) {
                 presentAppPicker()
             }
-            pillButton(systemImage: "minus", label: "删除") {
+            pillButton(systemImage: "minus", label: L10n.t("appRules.remove.button")) {
                 deleteSelected()
             }
             .opacity(selection == nil ? 0.4 : 1)
@@ -45,7 +45,7 @@ public struct AppRulesTab: View {
 
             Spacer()
 
-            Text("\(prefs.appRules.count) 条")
+            Text(L10n.t("appRules.count", prefs.appRules.count))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(.tertiary)
         }
@@ -82,7 +82,7 @@ public struct AppRulesTab: View {
     private var ruleList: some View {
         VStack(alignment: .leading, spacing: 0) {
             if prefs.appRules.isEmpty {
-                Text("还没有规则")
+                Text(L10n.t("appRules.empty"))
                     .font(.system(size: 12))
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity)
@@ -112,7 +112,7 @@ public struct AppRulesTab: View {
                 Image(systemName: "app.dashed")
                     .font(.system(size: 30, weight: .light))
                     .foregroundStyle(.quaternary)
-                Text("从左侧选一条规则，或新建。")
+                Text(L10n.t("appRules.unselected"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
@@ -130,9 +130,9 @@ public struct AppRulesTab: View {
     /// file name without extension so the rule is still usable.
     private func presentAppPicker() {
         let panel = NSOpenPanel()
-        panel.title = "选择要添加规则的 App"
-        panel.message = "选一个 .app，Kerf 在该 App 里触发 ⌃⌥⇧K 时会使用此规则的 System Prompt。"
-        panel.prompt = "选择"
+        panel.title = L10n.t("appRules.picker.title")
+        panel.message = L10n.t("appRules.picker.message")
+        panel.prompt = L10n.t("appRules.picker.prompt")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -191,7 +191,7 @@ private struct AppRuleRow: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary)
                     if !rule.enabled {
-                        Text("已禁用")
+                        Text(L10n.t("appRules.disabled"))
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(.tertiary)
                             .padding(.horizontal, 5)
@@ -247,7 +247,7 @@ private struct AppRuleEditor: View {
 
     private var metadata: some View {
         VStack(alignment: .leading, spacing: 16) {
-            labeledField("App 名称") {
+            labeledField(L10n.t("appRules.label.appName")) {
                 KerfTextField(text: $rule.displayName)
             }
             labeledField("Bundle ID") {
@@ -255,7 +255,7 @@ private struct AppRuleEditor: View {
             }
             HStack(spacing: 10) {
                 Toggle(isOn: $rule.enabled) {
-                    Text("启用此规则")
+                    Text(L10n.t("appRules.label.enabled"))
                         .font(.system(size: 13, weight: .medium))
                 }
                 .toggleStyle(.switch)
@@ -271,7 +271,7 @@ private struct AppRuleEditor: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
             KerfTextArea(text: $rule.systemPrompt, minHeight: 160)
-            Text("⌃⌥⇧K 在此 App 触发时，这段会作为 System 角色发给模型。Scene 的指令以 User 角色追加。")
+            Text(L10n.t("appRules.systemPrompt.footnote"))
                 .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(.tertiary)
         }
@@ -306,7 +306,7 @@ private struct PlaceholderEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Text("占位文字")
+                Text(L10n.t("appRules.placeholders.title"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Text("(Placeholder)")
@@ -314,7 +314,7 @@ private struct PlaceholderEditor: View {
                     .foregroundStyle(.tertiary)
             }
 
-            Text("Kerf 在这个 App 里如果读到下列字符串，会当作「空字段」处理，跳过润色。例如 Claude 桌面的 Type / for commands。")
+            Text(L10n.t("appRules.placeholders.footnote"))
                 .font(.system(size: 11, weight: .regular))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -335,7 +335,7 @@ private struct PlaceholderEditor: View {
 
             // Add new
             HStack(spacing: 8) {
-                KerfTextField("输入要忽略的字符串…", text: $draft, monospaced: true)
+                KerfTextField(L10n.t("appRules.placeholders.input"), text: $draft, monospaced: true)
                 Button(action: commit) {
                     Image(systemName: "plus")
                         .font(.system(size: 11, weight: .semibold))

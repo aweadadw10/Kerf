@@ -23,6 +23,13 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **Localization round 2: Settings + History tab body content** —
+  every user-facing string in the Settings tabs (`GeneralTab`,
+  `ProviderTab`, `ShortcutsTab`, `AppRulesTab`, `ScenesTab`,
+  `HistoryTab`) and the `ScenePanelView` keyboard hints is now
+  routed through `L10n.t(...)`. Total localized strings grew from 72
+  → 152 per locale (parity-checked across en + zh-Hans). No new
+  plumbing required — purely incremental over round 1.
 - **Localization: English + Simplified Chinese** — first round of
   i18n. `KerfData` gains a `Resources/` directory with
   `en.lproj/Localizable.strings` + `zh-Hans.lproj/Localizable.strings`

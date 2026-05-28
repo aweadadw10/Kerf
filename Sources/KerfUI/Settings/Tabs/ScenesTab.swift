@@ -41,7 +41,7 @@ public struct ScenesTab: View {
         }
         .sheet(item: $editor) { target in
             SceneEditorSheet(
-                title: target.isNew ? "添加场景" : "编辑场景",
+                title: L10n.t(target.isNew ? "scenes.editor.title.new" : "scenes.editor.title.edit"),
                 initial: target.scene,
                 onCancel: { editor = nil },
                 onSave: { saved in
@@ -55,10 +55,10 @@ public struct ScenesTab: View {
     // MARK: - Default scene picker
 
     private var defaultSection: some View {
-        SettingsSection(title: "默认场景", systemImage: "star") {
+        SettingsSection(title: L10n.t("scenes.section.default"), systemImage: "star") {
             SettingsRow(
-                title: "⌃⌥⇧K 触发时使用",
-                subtitle: "静默优化用这个场景；用 ⌃⌥⇧J 时由你在面板里挑。"
+                title: L10n.t("scenes.default.title"),
+                subtitle: L10n.t("scenes.default.subtitle")
             ) {
                 Picker("", selection: $prefs.defaultSceneID) {
                     ForEach(prefs.scenes) { scene in
@@ -80,15 +80,15 @@ public struct ScenesTab: View {
                 Image(systemName: "list.bullet")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.tertiary)
-                Text("场景列表")
+                Text(L10n.t("scenes.list.title"))
                     .font(.system(size: 12, weight: .semibold))
                     .tracking(0.1)
                     .foregroundStyle(.tertiary)
                 Spacer()
-                pillButton(systemImage: "plus", label: "添加", primary: true) {
-                    editor = .new(KerfData.Scene(name: "新场景", instruction: ""))
+                pillButton(systemImage: "plus", label: L10n.t("scenes.add.button"), primary: true) {
+                    editor = .new(KerfData.Scene(name: L10n.t("scenes.new.defaultName"), instruction: ""))
                 }
-                pillButton(systemImage: "arrow.counterclockwise", label: "恢复默认") {
+                pillButton(systemImage: "arrow.counterclockwise", label: L10n.t("scenes.restoreDefault")) {
                     prefs.scenes = KerfData.Scene.defaults
                     prefs.defaultSceneID = prefs.scenes.first?.id
                 }
@@ -195,8 +195,8 @@ private struct SceneRow: View {
             Spacer(minLength: 12)
 
             HStack(spacing: 6) {
-                iconButton(systemImage: "pencil", help: "编辑场景", action: onEdit)
-                iconButton(systemImage: "trash", help: "删除场景", action: onDelete)
+                iconButton(systemImage: "pencil", help: L10n.t("scenes.edit.help"), action: onEdit)
+                iconButton(systemImage: "trash", help: L10n.t("scenes.delete.help"), action: onDelete)
             }
             .opacity(hovered ? 1 : 0.35)
             .animation(KerfTokens.curveHover, value: hovered)
@@ -296,15 +296,15 @@ private struct SceneEditorSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 18) {
-                labeledField("场景名称") {
-                    KerfTextField("如：日常润色", text: $draft.name)
+                labeledField(L10n.t("scenes.label.name")) {
+                    KerfTextField(L10n.t("scenes.placeholder.name"), text: $draft.name)
                 }
 
-                labeledField("指令") {
+                labeledField(L10n.t("scenes.label.instruction")) {
                     KerfTextArea(text: $draft.instruction, minHeight: 140)
                 }
 
-                Text("指令以 User 角色发给模型。比如「把以下文本翻译为地道的英文，保持原有的语气与场景」。")
+                Text(L10n.t("scenes.instruction.footnote"))
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
             }
@@ -327,7 +327,7 @@ private struct SceneEditorSheet: View {
 
     private var cancelButton: some View {
         Button(action: onCancel) {
-            Text("取消")
+            Text(L10n.t("scenes.button.cancel"))
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 18)
@@ -344,7 +344,7 @@ private struct SceneEditorSheet: View {
     /// premium than a candy-accent CTA.
     private var saveButton: some View {
         Button(action: { onSave(draft) }) {
-            Text("保存")
+            Text(L10n.t("scenes.button.save"))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 20)

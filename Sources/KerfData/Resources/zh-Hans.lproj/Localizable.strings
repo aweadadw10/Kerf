@@ -102,3 +102,111 @@
    ────────────────────────────────────────────────────────── */
 "scenePanel.hint.navigate" = "↑↓ 选择 · ↵ 确认 · esc 取消 · 1-9 直选";
 "scenePanel.empty"         = "还没有可用场景";
+"scenePanel.hint.nav"      = "导航";
+"scenePanel.hint.select"   = "选择";
+"scenePanel.hint.quick"    = "快速";
+"scenePanel.hint.close"    = "关闭";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → General tab
+   ────────────────────────────────────────────────────────── */
+"general.section.defaultPrompt" = "默认提示词";
+"general.prompt.subtitle"       = "未匹配到「应用规则」时使用。每个 App 的专属提示词在「应用规则」里维护。";
+"general.section.lengthLimits"  = "字数限制";
+"general.confirm.title"         = "二次确认阈值";
+"general.confirm.subtitle"      = "超过此字数会弹窗让你确认，避免误浪费 token。";
+"general.maxlen.title"          = "硬上限";
+"general.maxlen.subtitle"       = "超过此字数会直接拒绝润色请求。";
+"general.limits.warning"        = "二次确认阈值 ≥ 硬上限，确认对话框不会被触发。";
+"general.section.shortcuts"     = "快捷操作";
+"general.esc.title"             = "撤销当前优化";
+"general.esc.subtitle"          = "流程进行中按 Esc 立刻取消，不会写入任何内容。";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → Provider tab
+   ────────────────────────────────────────────────────────── */
+"provider.section.title"        = "OpenAI 兼容服务";
+"provider.displayName"          = "显示名称";
+"provider.baseURL.subtitle"     = "支持任何兼容 /chat/completions 的端点。";
+"provider.apiKey.subtitle"      = "保存在系统 Keychain；不会写入磁盘明文。";
+"provider.temperature.subtitle" = "0 = 最稳定，1 = 最有创造性。润色场景建议 0.2 – 0.5。";
+"provider.test.section"         = "连接测试";
+"provider.test.subtitle"        = "发一条 \"ping\" 验证 Base URL + Key + Model 是否可用。";
+"provider.test.testing"         = "测试中…";
+"provider.test.button"          = "测试连接";
+"provider.test.fail.unauthorized" = "401/403 — Key 或 URL 不对";
+"provider.test.fail.rateLimited"  = "429 — 限流";
+"provider.test.fail.timeout"      = "请求超时";
+"provider.tips.section"         = "提示";
+"provider.tips.commonURLs"      = "常见 Base URL：";
+"provider.tips.envOverride"     = "环境变量 KERF_* 仍可作为开发覆盖，优先级高于此处。";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → Shortcuts tab
+   ────────────────────────────────────────────────────────── */
+"shortcuts.section.title"   = "全局快捷键";
+"shortcuts.silent.subtitle" = "读取当前输入框，用默认场景润色后写回。";
+"shortcuts.scene.subtitle"  = "弹出场景选择器，挑一个场景后再润色。";
+"shortcuts.footnote.howto"  = "点击右侧框开始录制；录制时按 Esc 取消；按 Delete 清空已有绑定后再点一次即可重新录。";
+"shortcuts.footnote.tip"    = "快捷键修改即刻生效，无需重启。建议使用 ⌃⌥⇧ 三键组合避免与系统 / App 内快捷键冲突。";
+"shortcuts.recorder.placeholder" = "点击录制";
+"shortcuts.reset.help"      = "恢复为默认快捷键";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → App Rules tab
+   ────────────────────────────────────────────────────────── */
+"appRules.footnote"         = "命中规则后，对应 App 里触发 ⌃⌥⇧K 会用规则里的 System Prompt 替代默认提示词。";
+"appRules.add.button"       = "添加 App";
+"appRules.remove.button"    = "删除";
+"appRules.count"            = "%d 条";
+"appRules.empty"            = "还没有规则";
+"appRules.unselected"       = "从左侧选一条规则，或新建。";
+"appRules.picker.title"     = "选择要添加规则的 App";
+"appRules.picker.message"   = "选一个 .app，Kerf 在该 App 里触发 ⌃⌥⇧K 时会使用此规则的 System Prompt。";
+"appRules.picker.prompt"    = "选择";
+"appRules.disabled"         = "已禁用";
+"appRules.label.appName"    = "App 名称";
+"appRules.label.enabled"    = "启用此规则";
+"appRules.systemPrompt.footnote" = "⌃⌥⇧K 在此 App 触发时，这段会作为 System 角色发给模型。Scene 的指令以 User 角色追加。";
+"appRules.placeholders.title"    = "占位文字";
+"appRules.placeholders.footnote" = "Kerf 在这个 App 里如果读到下列字符串，会当作「空字段」处理，跳过润色。例如 Claude 桌面的 Type / for commands。";
+"appRules.placeholders.input"    = "输入要忽略的字符串…";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → Scenes tab
+   ────────────────────────────────────────────────────────── */
+"scenes.editor.title.new"     = "添加场景";
+"scenes.editor.title.edit"    = "编辑场景";
+"scenes.section.default"      = "默认场景";
+"scenes.default.title"        = "⌃⌥⇧K 触发时使用";
+"scenes.default.subtitle"     = "静默优化用这个场景；用 ⌃⌥⇧J 时由你在面板里挑。";
+"scenes.list.title"           = "场景列表";
+"scenes.add.button"           = "添加";
+"scenes.new.defaultName"      = "新场景";
+"scenes.restoreDefault"       = "恢复默认";
+"scenes.edit.help"            = "编辑场景";
+"scenes.delete.help"          = "删除场景";
+"scenes.label.name"           = "场景名称";
+"scenes.placeholder.name"     = "如：日常润色";
+"scenes.label.instruction"    = "指令";
+"scenes.instruction.footnote" = "指令以 User 角色发给模型。比如「把以下文本翻译为地道的英文，保持原有的语气与场景」。";
+"scenes.button.cancel"        = "取消";
+"scenes.button.save"          = "保存";
+
+/* ──────────────────────────────────────────────────────────
+   Settings → History tab
+   ────────────────────────────────────────────────────────── */
+"history.header.counts"          = "最近 %d 次润色，最多保留 %d 条";
+"history.clearAll"               = "清空全部";
+"history.clearAll.confirm.title" = "确定清空全部 %d 条历史记录？";
+"history.clearAll.confirm.action" = "清空";
+"history.clearAll.confirm.cancel" = "取消";
+"history.clearAll.confirm.note"   = "清空后无法恢复。";
+"history.empty.title"             = "还没有润色记录";
+"history.empty.subtitle"          = "按 ⌃⌥⇧K 或 ⌃⌥⇧J 触发润色后，结果会自动收录在这里。";
+"history.unknownApp"              = "未知 App";
+"history.pane.original"           = "原文";
+"history.pane.polished"           = "润色后";
+"history.delete"                  = "删除";
+"history.copy"                    = "复制";
+"history.copied"                  = "已复制";

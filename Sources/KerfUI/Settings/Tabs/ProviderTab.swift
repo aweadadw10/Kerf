@@ -29,15 +29,15 @@ public struct ProviderTab: View {
     private static let controlColumn: CGFloat = 320
 
     private var apiSection: some View {
-        SettingsSection(title: "OpenAI 兼容服务", systemImage: "cloud") {
-            SettingsRow(title: "显示名称") {
+        SettingsSection(title: L10n.t("provider.section.title"), systemImage: "cloud") {
+            SettingsRow(title: L10n.t("provider.displayName")) {
                 KerfTextField("OpenAI", text: $prefs.provider.displayName)
                     .frame(width: Self.controlColumn)
             }
             SectionDivider()
             SettingsRow(
                 title: "Base URL",
-                subtitle: "支持任何兼容 /chat/completions 的端点。"
+                subtitle: L10n.t("provider.baseURL.subtitle")
             ) {
                 KerfTextField("https://api.openai.com/v1",
                                text: $prefs.provider.baseURL,
@@ -54,7 +54,7 @@ public struct ProviderTab: View {
             SectionDivider()
             SettingsRow(
                 title: "API Key",
-                subtitle: "保存在系统 Keychain；不会写入磁盘明文。"
+                subtitle: L10n.t("provider.apiKey.subtitle")
             ) {
                 KerfSecureField("sk-…", text: $prefs.apiKey)
                     .frame(width: Self.controlColumn)
@@ -62,7 +62,7 @@ public struct ProviderTab: View {
             SectionDivider()
             SettingsRow(
                 title: "Temperature",
-                subtitle: "0 = 最稳定，1 = 最有创造性。润色场景建议 0.2 – 0.5。"
+                subtitle: L10n.t("provider.temperature.subtitle")
             ) {
                 HStack(spacing: 14) {
                     Slider(value: $prefs.provider.temperature, in: 0...1, step: 0.05)
@@ -81,16 +81,16 @@ public struct ProviderTab: View {
     // MARK: - Test connection
 
     private var testSection: some View {
-        SettingsSection(title: "连接测试", systemImage: "antenna.radiowaves.left.and.right") {
+        SettingsSection(title: L10n.t("provider.test.section"), systemImage: "antenna.radiowaves.left.and.right") {
             SettingsRow(
                 title: "Ping",
-                subtitle: "发一条 \"ping\" 验证 Base URL + Key + Model 是否可用。"
+                subtitle: L10n.t("provider.test.subtitle")
             ) {
                 HStack(spacing: 12) {
                     testResultBadge
                     Spacer()
                     pillButton(systemImage: testing ? "ellipsis" : "antenna.radiowaves.left.and.right",
-                               label: testing ? "测试中…" : "测试连接",
+                               label: L10n.t(testing ? "provider.test.testing" : "provider.test.button"),
                                disabled: testing || prefs.apiKey.isEmpty) {
                         Task { await runTest() }
                     }
@@ -154,13 +154,13 @@ public struct ProviderTab: View {
     // MARK: - Tips
 
     private var tipsSection: some View {
-        SettingsSection(title: "提示", systemImage: "lightbulb") {
+        SettingsSection(title: L10n.t("provider.tips.section"), systemImage: "lightbulb") {
             VStack(alignment: .leading, spacing: 6) {
-                SettingsFootnote("常见 Base URL：")
-                SettingsFootnote("• OpenAI：https://api.openai.com/v1")
-                SettingsFootnote("• DeepSeek：https://api.deepseek.com/v1")
-                SettingsFootnote("• 本地 Ollama：http://localhost:11434/v1")
-                SettingsFootnote("环境变量 KERF_* 仍可作为开发覆盖，优先级高于此处。")
+                SettingsFootnote(L10n.t("provider.tips.commonURLs"))
+                SettingsFootnote("• OpenAI: https://api.openai.com/v1")
+                SettingsFootnote("• DeepSeek: https://api.deepseek.com/v1")
+                SettingsFootnote("• Local Ollama: http://localhost:11434/v1")
+                SettingsFootnote(L10n.t("provider.tips.envOverride"))
             }
             .padding(.vertical, 6)
         }
@@ -190,11 +190,11 @@ public struct ProviderTab: View {
             )
             testResult = .success("OK · \(reply.prefix(20))")
         } catch LLMError.unauthorized {
-            testResult = .failure("401/403 — Key 或 URL 不对")
+            testResult = .failure(L10n.t("provider.test.fail.unauthorized"))
         } catch LLMError.rateLimited {
-            testResult = .failure("429 — 限流")
+            testResult = .failure(L10n.t("provider.test.fail.rateLimited"))
         } catch LLMError.timeout {
-            testResult = .failure("请求超时")
+            testResult = .failure(L10n.t("provider.test.fail.timeout"))
         } catch {
             testResult = .failure(error.localizedDescription)
         }

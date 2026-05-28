@@ -47,7 +47,7 @@ public struct HistoryTab: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("最近 \(prefs.history.count) 次润色，最多保留 \(HistoryStore.maxEntries) 条")
+            Text(L10n.t("history.header.counts", prefs.history.count, HistoryStore.maxEntries))
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
             Spacer()
@@ -63,7 +63,7 @@ public struct HistoryTab: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "trash")
-                Text("清空全部")
+                Text(L10n.t("history.clearAll"))
             }
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(KerfTokens.danger)
@@ -76,14 +76,14 @@ public struct HistoryTab: View {
         }
         .buttonStyle(.plain)
         .confirmationDialog(
-            "确定清空全部 \(prefs.history.count) 条历史记录？",
+            L10n.t("history.clearAll.confirm.title", prefs.history.count),
             isPresented: $confirmingClearAll,
             titleVisibility: .visible
         ) {
-            Button("清空", role: .destructive) { prefs.clearHistory() }
-            Button("取消", role: .cancel) {}
+            Button(L10n.t("history.clearAll.confirm.action"), role: .destructive) { prefs.clearHistory() }
+            Button(L10n.t("history.clearAll.confirm.cancel"), role: .cancel) {}
         } message: {
-            Text("清空后无法恢复。")
+            Text(L10n.t("history.clearAll.confirm.note"))
         }
     }
 
@@ -94,10 +94,10 @@ public struct HistoryTab: View {
             Image(systemName: "clock.arrow.circlepath")
                 .font(.system(size: 36, weight: .light))
                 .foregroundStyle(.tertiary)
-            Text("还没有润色记录")
+            Text(L10n.t("history.empty.title"))
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.secondary)
-            Text("按 ⌃⌥⇧K 或 ⌃⌥⇧J 触发润色后，结果会自动收录在这里。")
+            Text(L10n.t("history.empty.subtitle"))
                 .font(.system(size: 12))
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
@@ -173,7 +173,7 @@ private struct HistoryRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text(entry.appDisplayName.isEmpty ? "未知 App" : entry.appDisplayName)
+                Text(entry.appDisplayName.isEmpty ? L10n.t("history.unknownApp") : entry.appDisplayName)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -241,10 +241,10 @@ private struct HistoryDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             metaRow
 
-            paneTitle("原文", side: .original)
+            paneTitle(L10n.t("history.pane.original"), side: .original)
             textPane(entry.originalText)
 
-            paneTitle("润色后", side: .polished)
+            paneTitle(L10n.t("history.pane.polished"), side: .polished)
             textPane(entry.polishedText, accent: true)
 
             HStack {
@@ -252,7 +252,7 @@ private struct HistoryDetail: View {
                 Button(role: .destructive, action: onDelete) {
                     HStack(spacing: 4) {
                         Image(systemName: "trash")
-                        Text("删除")
+                        Text(L10n.t("history.delete"))
                     }
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(KerfTokens.danger)
@@ -271,7 +271,7 @@ private struct HistoryDetail: View {
     private var metaRow: some View {
         HStack(spacing: 10) {
             metaChip(systemImage: "app.badge",
-                     text: entry.appDisplayName.isEmpty ? "未知 App" : entry.appDisplayName)
+                     text: entry.appDisplayName.isEmpty ? L10n.t("history.unknownApp") : entry.appDisplayName)
             metaChip(systemImage: "wand.and.stars", text: entry.sceneName)
             metaChip(systemImage: "clock", text: Self.fullFormatter.string(from: entry.timestamp))
             Spacer()
@@ -306,7 +306,7 @@ private struct HistoryDetail: View {
             } label: {
                 HStack(spacing: 3) {
                     Image(systemName: copiedSide == side ? "checkmark" : "doc.on.doc")
-                    Text(copiedSide == side ? "已复制" : "复制")
+                    Text(L10n.t(copiedSide == side ? "history.copied" : "history.copy"))
                 }
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(copiedSide == side ? KerfTokens.accent : Color.secondary)

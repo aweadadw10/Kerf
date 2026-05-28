@@ -1,4 +1,5 @@
 import SwiftUI
+import KerfData
 
 public struct GeneralTab: View {
     @EnvironmentObject private var prefs: AppPreferences
@@ -16,10 +17,10 @@ public struct GeneralTab: View {
     // MARK: - Default prompt
 
     private var promptSection: some View {
-        SettingsSection(title: "默认提示词", systemImage: "text.bubble") {
+        SettingsSection(title: L10n.t("general.section.defaultPrompt"), systemImage: "text.bubble") {
             SettingsBlockRow(
                 title: "System Prompt",
-                subtitle: "未匹配到「应用规则」时使用。每个 App 的专属提示词在「应用规则」里维护。"
+                subtitle: L10n.t("general.prompt.subtitle")
             ) {
                 KerfTextArea(text: $prefs.defaultSystemPrompt, minHeight: 96)
             }
@@ -30,17 +31,17 @@ public struct GeneralTab: View {
 
     private var limitsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsSection(title: "字数限制", systemImage: "ruler") {
+            SettingsSection(title: L10n.t("general.section.lengthLimits"), systemImage: "ruler") {
                 SettingsRow(
-                    title: "二次确认阈值",
-                    subtitle: "超过此字数会弹窗让你确认，避免误浪费 token。"
+                    title: L10n.t("general.confirm.title"),
+                    subtitle: L10n.t("general.confirm.subtitle")
                 ) {
                     KerfStepper(value: $prefs.confirmTextLength, in: 100...10_000, step: 100)
                 }
                 SectionDivider()
                 SettingsRow(
-                    title: "硬上限",
-                    subtitle: "超过此字数会直接拒绝润色请求。"
+                    title: L10n.t("general.maxlen.title"),
+                    subtitle: L10n.t("general.maxlen.subtitle")
                 ) {
                     KerfStepper(value: $prefs.maxTextLength, in: 200...20_000, step: 100)
                 }
@@ -51,7 +52,7 @@ public struct GeneralTab: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(KerfTokens.warning)
-                    Text("二次确认阈值 ≥ 硬上限，确认对话框不会被触发。")
+                    Text(L10n.t("general.limits.warning"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }
@@ -63,10 +64,10 @@ public struct GeneralTab: View {
     // MARK: - Shortcuts tip
 
     private var shortcutsSection: some View {
-        SettingsSection(title: "快捷操作", systemImage: "command") {
+        SettingsSection(title: L10n.t("general.section.shortcuts"), systemImage: "command") {
             SettingsRow(
-                title: "撤销当前优化",
-                subtitle: "流程进行中按 Esc 立刻取消，不会写入任何内容。"
+                title: L10n.t("general.esc.title"),
+                subtitle: L10n.t("general.esc.subtitle")
             ) {
                 KerfKeyChip("esc")
             }

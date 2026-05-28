@@ -163,11 +163,11 @@ public struct ScenePanelView: View {
 
     private var footer: some View {
         HStack(spacing: 14) {
-            keyHint(keys: ["↑", "↓"], label: "导航")
-            keyHint(keys: ["↵"], label: "选择")
-            keyHint(keys: ["1-9"], label: "快速")
+            keyHint(keys: ["↑", "↓"], label: L10n.t("scenePanel.hint.nav"))
+            keyHint(keys: ["↵"], label: L10n.t("scenePanel.hint.select"))
+            keyHint(keys: ["1-9"], label: L10n.t("scenePanel.hint.quick"))
             Spacer()
-            keyHint(keys: ["esc"], label: "关闭")
+            keyHint(keys: ["esc"], label: L10n.t("scenePanel.hint.close"))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
