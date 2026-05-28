@@ -36,7 +36,16 @@ public struct ProviderConfig: Codable, Hashable, Sendable {
         model: String = "gpt-4o-mini",
         extraHeaders: [String: String] = [:],
         temperature: Double = 0.3,
-        requestTimeoutSeconds: Int = 30,
+        // 60s default. 30s was too aggressive for slow relay APIs —
+        // real-world measurement on xiaomimimo.com's mimo-v2-flash
+        // showed the full Kerf prompt round-tripping in ~57s even with
+        // reasoning_effort=low + enable_thinking=false + thinking
+        // disabled (the server honored all three: reasoning_tokens=0).
+        // The latency is purely upstream output speed (~1-5 tok/s).
+        // Power users on fast direct endpoints (OpenAI / DeepSeek /
+        // Ark, typically 1-3s) can lower this in Settings if they want
+        // failures sooner.
+        requestTimeoutSeconds: Int = 60,
         disableThinking: Bool = true
     ) {
         self.displayName = displayName
