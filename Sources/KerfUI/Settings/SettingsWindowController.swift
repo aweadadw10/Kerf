@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import KerfData
 
 /// Hosts `SettingsView` inside a plain `NSWindow`.
 ///
@@ -29,7 +30,7 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
             rootView: SettingsView().environmentObject(prefs)
         )
         let window = NSWindow(contentViewController: hosting)
-        window.title = "Kerf 偏好设置"
+        window.title = "Kerf — \(L10n.t("settings.window.title"))"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.minSize = NSSize(width: 720, height: 480)
         window.setContentSize(NSSize(width: 820, height: 560))

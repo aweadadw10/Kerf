@@ -3,6 +3,11 @@ import PackageDescription
 
 let package = Package(
     name: "Kerf",
+    // zh-Hans is the development region — every Chinese string in
+    // L10n.t calls is the source-of-truth value. macOS picks en.lproj
+    // for English-locale users via Cocoa's standard localization
+    // fallback chain.
+    defaultLocalization: "zh-Hans",
     platforms: [.macOS(.v13)],
     products: [
         .executable(name: "Kerf", targets: ["KerfApp"]),
@@ -42,7 +47,10 @@ let package = Package(
         ),
         .target(
             name: "KerfData",
-            path: "Sources/KerfData"
+            path: "Sources/KerfData",
+            resources: [
+                .process("Resources"),
+            ]
         ),
         .target(
             name: "KerfUI",
@@ -56,6 +64,11 @@ let package = Package(
             resources: [
                 .process("Resources"),
             ]
+        ),
+        .testTarget(
+            name: "KerfDataTests",
+            dependencies: ["KerfData"],
+            path: "Tests/KerfDataTests"
         ),
         .testTarget(
             name: "KerfCoreTests",

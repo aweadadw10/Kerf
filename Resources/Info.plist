@@ -5,6 +5,19 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>zh_CN</string>
 
+    <!--
+      Declared localizations. macOS uses this list (together with the
+      resource bundle's .lproj directories) to pick the best match
+      against the user's preferred-languages chain in System Settings
+      → General → Language & Region. Adding a locale here also lets
+      `Bundle.preferredLocalizations` resolve it without falling back.
+    -->
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>zh-Hans</string>
+        <string>en</string>
+    </array>
+
     <key>CFBundleDisplayName</key>
     <string>Kerf</string>
 

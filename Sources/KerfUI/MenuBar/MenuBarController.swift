@@ -1,5 +1,6 @@
 import AppKit
 import KeyboardShortcuts
+import KerfData
 
 /// Owns the menu-bar `NSStatusItem`. Kerf is an accessory app (no Dock icon),
 /// so this is the user's primary entry point to Settings / pause / quit.
@@ -79,7 +80,7 @@ public final class MenuBarController: NSObject {
 
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "偏好设置…",
+        let settingsItem = NSMenuItem(title: L10n.t("menu.preferences"),
                                       action: #selector(triggerOpenSettings),
                                       keyEquivalent: ",")
         settingsItem.target = self
@@ -96,19 +97,19 @@ public final class MenuBarController: NSObject {
 
         menu.addItem(.separator())
 
-        let onboardingItem = NSMenuItem(title: "重新运行设置向导…",
+        let onboardingItem = NSMenuItem(title: L10n.t("menu.onboarding"),
                                         action: #selector(triggerOpenOnboarding),
                                         keyEquivalent: "")
         onboardingItem.target = self
         menu.addItem(onboardingItem)
 
-        let updatesItem = NSMenuItem(title: "检查更新…",
+        let updatesItem = NSMenuItem(title: L10n.t("menu.checkForUpdates"),
                                      action: #selector(triggerCheckForUpdates),
                                      keyEquivalent: "")
         updatesItem.target = self
         menu.addItem(updatesItem)
 
-        let aboutItem = NSMenuItem(title: "关于 Kerf",
+        let aboutItem = NSMenuItem(title: L10n.t("menu.about"),
                                    action: #selector(showAbout),
                                    keyEquivalent: "")
         aboutItem.target = self
@@ -116,7 +117,7 @@ public final class MenuBarController: NSObject {
 
         menu.addItem(.separator())
 
-        menu.addItem(withTitle: "退出",
+        menu.addItem(withTitle: L10n.t("menu.quit"),
                      action: #selector(NSApplication.terminate(_:)),
                      keyEquivalent: "q")
 
@@ -137,11 +138,11 @@ public final class MenuBarController: NSObject {
     /// fires (i.e. the user picks a new shortcut in Settings → 快捷键).
     private func refreshShortcutLabels() {
         silentOptimizeShortcutItem?.title = formatShortcutRow(
-            label: "静默优化",
+            label: L10n.t("menu.shortcut.silentOptimize"),
             name: .silentOptimize
         )
         scenePanelShortcutItem?.title = formatShortcutRow(
-            label: "场景面板",
+            label: L10n.t("menu.shortcut.scenePanel"),
             name: .scenePanel
         )
     }
@@ -151,7 +152,7 @@ public final class MenuBarController: NSObject {
             if let shortcut = KeyboardShortcuts.getShortcut(for: name) {
                 return shortcut.description
             }
-            return "未绑定"
+            return L10n.t("menu.shortcut.unbound")
         }()
         // Two leading spaces give the row a little breathing room from
         // the menu's left edge so it doesn't read as "this is clickable".
@@ -202,7 +203,7 @@ public final class MenuBarController: NSObject {
     // MARK: - Chrome
 
     private var pauseTitle: String {
-        paused ? "恢复 Kerf" : "暂停 Kerf"
+        L10n.t(paused ? "menu.resume" : "menu.pause")
     }
 
     private func refreshChrome() {

@@ -88,10 +88,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.setPaused(paused)
         if paused {
             terminal("[pause] Hotkeys silenced.")
-            ToastNotification.shared.show("Kerf 已暂停", kind: .info, duration: 1.6)
+            ToastNotification.shared.show(L10n.t("toast.paused"), kind: .info, duration: 1.6)
         } else {
             terminal("[pause] Hotkeys resumed.")
-            ToastNotification.shared.show("Kerf 已恢复", kind: .success, duration: 1.6)
+            ToastNotification.shared.show(L10n.t("toast.resumed"), kind: .success, duration: 1.6)
         }
     }
 
@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // dialog, our toast offers a one-tap deeplink. Stays up for 10s
         // so a brand-new user has time to read it.
         ToastNotification.shared.show(
-            "辅助功能未授权 —— 请在系统设置中添加 Kerf 后重启",
+            L10n.t("toast.ax.requestPrompt"),
             kind: .warning,
             duration: 10
         )
@@ -159,11 +159,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func askUserToConfirmLongText(count: Int) async -> Bool {
         let threshold = prefs.confirmTextLength
         let alert = NSAlert()
-        alert.messageText = "文本较长（\(count) 字符）"
-        alert.informativeText = "超过了 \(threshold) 字符的二次确认阈值，可能会消耗较多 token。继续润色？"
+        alert.messageText = L10n.t("alert.longText.title", count)
+        alert.informativeText = L10n.t("alert.longText.message", threshold)
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "继续")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: L10n.t("alert.longText.confirm"))
+        alert.addButton(withTitle: L10n.t("alert.longText.cancel"))
         NSApp.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         return response == .alertFirstButtonReturn
@@ -191,12 +191,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             terminal("[state] → \(state)")
             switch state {
             case .reading:
-                ToastNotification.shared.show("读取当前文本…", kind: .progress, duration: nil)
+                ToastNotification.shared.show(L10n.t("toast.reading"), kind: .progress, duration: nil)
             case .polishing:
-                ToastNotification.shared.show("AI 润色中  ·  按 Esc 取消", kind: .progress, duration: nil)
+                ToastNotification.shared.show(L10n.t("toast.polishing"), kind: .progress, duration: nil)
                 installEscCancelMonitor()
             case .writing:
-                ToastNotification.shared.show("写入结果…", kind: .progress, duration: nil)
+                ToastNotification.shared.show(L10n.t("toast.writing"), kind: .progress, duration: nil)
             case .idle:
                 removeEscCancelMonitor()
             }
@@ -219,23 +219,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             switch result {
             case .inserted:
                 ToastNotification.shared.show(
-                    "已润色 \(chars) 字符  ·  \(scene)",
+                    L10n.t("toast.success", chars, scene),
                     kind: .success
                 )
             case .copiedFallback:
                 ToastNotification.shared.show(
-                    "结果已复制到剪贴板  ·  请手动粘贴",
+                    L10n.t("toast.copied"),
                     kind: .warning,
                     duration: 3.5
                 )
             case .blockedBySecureInput:
                 ToastNotification.shared.show(
-                    "Secure Input 模式  ·  结果已留剪贴板",
+                    L10n.t("toast.secureInput"),
                     kind: .warning,
                     duration: 4
                 )
             case .failed(let reason):
-                ToastNotification.shared.show("写入失败：\(reason)", kind: .error, duration: 4)
+                ToastNotification.shared.show(L10n.t("toast.writeFail", reason), kind: .error, duration: 4)
             }
         case .failed(let reason):
             log.warning("[fail] \(reason, privacy: .public)")

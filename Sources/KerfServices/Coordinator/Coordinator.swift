@@ -188,7 +188,7 @@ public final class Coordinator {
             // alone replaces correctly.
             writeMode = alreadySelected ? .replaceSelection : .replaceAll
         case .empty:
-            emit(.failed(reason: "没有读到任何文本——请先选区或在输入框聚焦。"))
+            emit(.failed(reason: L10n.t("coord.fail.empty_read")))
             return
         case .blocked(let reason):
             emit(.failed(reason: reason))
@@ -201,14 +201,14 @@ public final class Coordinator {
         // confirmation between `confirmTextLength` and `maxTextLength`.
         let length = text.count
         if length > config.maxTextLength {
-            emit(.failed(reason: "文本 \(length) 字符，超过上限 \(config.maxTextLength)。请缩短选区或在偏好设置里调高上限。"))
+            emit(.failed(reason: L10n.t("coord.fail.too_long", length, config.maxTextLength)))
             return
         }
         if length > config.confirmTextLength {
             let proceed = await (confirmLongText?(length) ?? false)
             if Task.isCancelled { return }
             if !proceed {
-                emit(.failed(reason: "已取消（\(length) 字符未润色）。"))
+                emit(.failed(reason: L10n.t("coord.fail.confirmed_no", length)))
                 return
             }
         }
@@ -231,10 +231,10 @@ public final class Coordinator {
         do {
             messages = try config.promptBuilder.build(appRule: appRule, scene: scene, text: text)
         } catch let PromptBuilder.BuildError.textTooLong(actual, max) {
-            emit(.failed(reason: "文本过长（\(actual) / \(max) 字符）。请先选区缩小范围。"))
+            emit(.failed(reason: L10n.t("coord.fail.prompt_long", actual, max)))
             return
         } catch {
-            emit(.failed(reason: "构造提示词失败: \(error.localizedDescription)"))
+            emit(.failed(reason: L10n.t("coord.fail.prompt_build", error.localizedDescription)))
             return
         }
 
@@ -245,27 +245,27 @@ public final class Coordinator {
                 temperature: scene.temperature ?? config.temperature
             )
         } catch LLMError.unauthorized {
-            emit(.failed(reason: "API Key 无效（401 / 403）。请检查偏好设置 → 模型。"))
+            emit(.failed(reason: L10n.t("coord.fail.unauthorized")))
             return
         } catch LLMError.rateLimited {
-            emit(.failed(reason: "API 限流（429）。请稍后再试。"))
+            emit(.failed(reason: L10n.t("coord.fail.rate_limited")))
             return
         } catch LLMError.timeout {
-            emit(.failed(reason: "AI 请求超时。"))
+            emit(.failed(reason: L10n.t("coord.fail.timeout")))
             return
         } catch LLMError.cancelled {
-            emit(.failed(reason: "已取消"))
+            emit(.failed(reason: L10n.t("coord.fail.cancelled")))
             return
         } catch is CancellationError {
-            emit(.failed(reason: "已取消"))
+            emit(.failed(reason: L10n.t("coord.fail.cancelled")))
             return
         } catch {
-            emit(.failed(reason: "AI 调用失败: \(error.localizedDescription)"))
+            emit(.failed(reason: L10n.t("coord.fail.llm_generic", error.localizedDescription)))
             return
         }
 
         if Task.isCancelled {
-            emit(.failed(reason: "已取消"))
+            emit(.failed(reason: L10n.t("coord.fail.cancelled")))
             return
         }
 
@@ -295,10 +295,17 @@ public final class Coordinator {
         onEvent?(event)
     }
 
-    /// Sentinel string AppDelegate matches on to surface a System-Settings
-    /// deeplink instead of a plain text toast. Keeping the constant here
-    /// (rather than passing a structured enum) avoids leaking AppKit /
-    /// UI concerns into KerfServices.
-    public static let axDeniedReason =
-        "辅助功能权限未开启 —— 打开系统设置 → 隐私与安全性 → 辅助功能，添加 Kerf 后重启 App。"
+    /// Sentinel key AppDelegate matches on to surface a System-Settings
+    /// deeplink instead of a plain text toast. The match is by *key*, not
+    /// by localized value — that way AppDelegate's `if reason == axDeniedReason`
+    /// check still works when the user runs Kerf in English. (See
+    /// `axDeniedReason` for the resolved string.)
+    public static let axDeniedReasonKey = "coord.fail.ax_denied"
+
+    /// Resolved (localized) version of `axDeniedReasonKey`. Used at the
+    /// emission site below. Computed every call so a locale switch
+    /// between sessions doesn't get stale.
+    public static var axDeniedReason: String {
+        L10n.t(axDeniedReasonKey)
+    }
 }

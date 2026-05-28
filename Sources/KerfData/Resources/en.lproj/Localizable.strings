@@ -1,0 +1,104 @@
+/* Localizable.strings — English (en)
+   Mirror of zh-Hans.lproj/Localizable.strings. Keep keys in sync with
+   the Chinese file; missing keys fall back to the dev-region value. */
+
+/* ──────────────────────────────────────────────────────────
+   Menu bar
+   ────────────────────────────────────────────────────────── */
+"menu.shortcut.silentOptimize" = "Silent Polish";
+"menu.shortcut.scenePanel"     = "Scene Picker";
+"menu.shortcut.unbound"        = "unbound";
+"menu.preferences"             = "Preferences…";
+"menu.pause"                   = "Pause Kerf";
+"menu.resume"                  = "Resume Kerf";
+"menu.onboarding"              = "Run Setup Wizard…";
+"menu.checkForUpdates"         = "Check for Updates…";
+"menu.about"                   = "About Kerf";
+"menu.quit"                    = "Quit";
+
+/* ──────────────────────────────────────────────────────────
+   Settings sidebar
+   ────────────────────────────────────────────────────────── */
+"settings.tab.general"   = "General";
+"settings.tab.provider"  = "Provider";
+"settings.tab.shortcuts" = "Shortcuts";
+"settings.tab.appRules"  = "App Rules";
+"settings.tab.scenes"    = "Scenes";
+"settings.tab.history"   = "History";
+"settings.window.title"  = "Preferences";
+
+/* ──────────────────────────────────────────────────────────
+   Onboarding wizard
+   ────────────────────────────────────────────────────────── */
+"onboarding.welcome.title"    = "Welcome to Kerf";
+"onboarding.welcome.subtitle" = "Native macOS AI text polisher";
+"onboarding.welcome.body"     = "Type into any text field, press a global hotkey, and Kerf reads your text, polishes it through the scene you pick, and writes it back in place. Local-first, works with any OpenAI-compatible service.";
+"onboarding.welcome.bullet1"  = "Default hotkeys ⌃⌥⇧K silent polish · ⌃⌥⇧J pick a scene";
+"onboarding.welcome.bullet2"  = "API key lives in the Keychain — never on disk";
+"onboarding.welcome.bullet3"  = "Pure menu-bar app, no Dock tile";
+
+"onboarding.ax.title"      = "Grant Accessibility";
+"onboarding.ax.subtitle"   = "Kerf needs Accessibility to read the focused field and send the polished result back.";
+"onboarding.ax.granted"    = "Granted — you can continue";
+"onboarding.ax.denied"     = "Not granted yet — open System Settings";
+"onboarding.ax.howto"      = "How";
+"onboarding.ax.step1"      = "Click the button below to open System Settings → Privacy & Security → Accessibility.";
+"onboarding.ax.step2"      = "Find Kerf in the list and flip the toggle on.";
+"onboarding.ax.step3"      = "**Quit Kerf completely and reopen it** — Accessibility grants don't apply to running processes.";
+"onboarding.ax.openButton" = "Open System Settings";
+
+"onboarding.provider.title"     = "Configure AI Provider";
+"onboarding.provider.subtitle"  = "Kerf works with any OpenAI-compatible endpoint (OpenAI / DeepSeek / Ark / Ollama, etc.).";
+"onboarding.provider.baseURL"   = "Base URL";
+"onboarding.provider.model"     = "Model";
+"onboarding.provider.apiKey"    = "API Key";
+"onboarding.provider.testing"   = "Testing connection…";
+"onboarding.provider.testOK"    = "Connection OK";
+"onboarding.provider.testButton" = "Test connection";
+
+"onboarding.button.prev"     = "Back";
+"onboarding.button.start"    = "Start →";
+"onboarding.button.continue" = "Continue →";
+"onboarding.button.gotIt"    = "Got it, continue";
+"onboarding.button.finish"   = "Finish";
+
+/* ──────────────────────────────────────────────────────────
+   Coordinator — failure reasons surfaced to the user via toast
+   ────────────────────────────────────────────────────────── */
+"coord.fail.ax_denied"     = "Accessibility is not granted — open System Settings → Privacy & Security → Accessibility, add Kerf, then restart the app.";
+"coord.fail.empty_read"    = "Nothing to polish — make a selection or focus a text field first.";
+"coord.fail.too_long"      = "Text is %d characters, over the limit of %d. Trim your selection or raise the cap in Preferences.";
+"coord.fail.confirmed_no"  = "Cancelled (%d characters left untouched).";
+"coord.fail.prompt_build"  = "Failed to build prompt: %@";
+"coord.fail.prompt_long"   = "Text too long (%d / %d characters). Narrow your selection first.";
+"coord.fail.unauthorized"  = "API key rejected (401 / 403). Check Preferences → Provider.";
+"coord.fail.rate_limited"  = "Rate limited (429). Try again shortly.";
+"coord.fail.timeout"       = "AI request timed out.";
+"coord.fail.cancelled"     = "Cancelled";
+"coord.fail.llm_generic"   = "AI call failed: %@";
+
+/* ──────────────────────────────────────────────────────────
+   AppDelegate / Toast surface
+   ────────────────────────────────────────────────────────── */
+"toast.reading"          = "Reading current text…";
+"toast.polishing"        = "Polishing  ·  press Esc to cancel";
+"toast.writing"          = "Writing result…";
+"toast.success"          = "Polished %d characters  ·  %@";
+"toast.copied"           = "Result copied to clipboard  ·  paste manually";
+"toast.secureInput"      = "Secure Input is active  ·  result kept on clipboard";
+"toast.writeFail"        = "Write failed: %@";
+"toast.paused"           = "Kerf paused";
+"toast.resumed"          = "Kerf resumed";
+"toast.ax.requestPrompt" = "Accessibility not granted — add Kerf in System Settings, then restart.";
+
+/* Long-text confirmation NSAlert */
+"alert.longText.title"   = "Long text (%d characters)";
+"alert.longText.message" = "Above the %d-character confirmation threshold; this may consume a lot of tokens. Continue?";
+"alert.longText.confirm" = "Continue";
+"alert.longText.cancel"  = "Cancel";
+
+/* ──────────────────────────────────────────────────────────
+   Scene panel
+   ────────────────────────────────────────────────────────── */
+"scenePanel.hint.navigate" = "↑↓ select · ↵ confirm · esc cancel · 1-9 jump";
+"scenePanel.empty"         = "No scenes yet";

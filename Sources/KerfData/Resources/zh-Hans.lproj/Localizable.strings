@@ -1,0 +1,104 @@
+/* Localizable.strings — Simplified Chinese (zh-Hans)
+   Keys are dotted lower-snake-case grouped by surface. Edit pairs here;
+   `L10n.t("foo.bar")` calls in Swift look up the right side. */
+
+/* ──────────────────────────────────────────────────────────
+   Menu bar
+   ────────────────────────────────────────────────────────── */
+"menu.shortcut.silentOptimize" = "静默优化";
+"menu.shortcut.scenePanel"     = "场景面板";
+"menu.shortcut.unbound"        = "未绑定";
+"menu.preferences"             = "偏好设置…";
+"menu.pause"                   = "暂停 Kerf";
+"menu.resume"                  = "恢复 Kerf";
+"menu.onboarding"              = "重新运行设置向导…";
+"menu.checkForUpdates"         = "检查更新…";
+"menu.about"                   = "关于 Kerf";
+"menu.quit"                    = "退出";
+
+/* ──────────────────────────────────────────────────────────
+   Settings sidebar
+   ────────────────────────────────────────────────────────── */
+"settings.tab.general"   = "通用";
+"settings.tab.provider"  = "模型";
+"settings.tab.shortcuts" = "快捷键";
+"settings.tab.appRules"  = "应用规则";
+"settings.tab.scenes"    = "场景";
+"settings.tab.history"   = "历史";
+"settings.window.title"  = "偏好设置";
+
+/* ──────────────────────────────────────────────────────────
+   Onboarding wizard
+   ────────────────────────────────────────────────────────── */
+"onboarding.welcome.title"    = "欢迎使用 Kerf";
+"onboarding.welcome.subtitle" = "macOS 原生 AI 文本润色工具";
+"onboarding.welcome.body"     = "在任意输入框打完字，按下全局快捷键，Kerf 会读取当前文本，按你选的场景润色，再一次性替换回原位置。完全本地控制，支持任意 OpenAI 兼容服务。";
+"onboarding.welcome.bullet1"  = "默认快捷键 ⌃⌥⇧K 静默润色 · ⌃⌥⇧J 选场景";
+"onboarding.welcome.bullet2"  = "API Key 走 Keychain，永不写盘";
+"onboarding.welcome.bullet3"  = "纯菜单栏应用，不占 Dock";
+
+"onboarding.ax.title"      = "授权辅助功能";
+"onboarding.ax.subtitle"   = "Kerf 需要读取焦点输入框、并把润色结果发送回去。";
+"onboarding.ax.granted"    = "已授权 — 可以继续下一步";
+"onboarding.ax.denied"     = "尚未授权 — 请打开系统设置";
+"onboarding.ax.howto"      = "怎么做";
+"onboarding.ax.step1"      = "点击下方按钮，跳转到「系统设置 → 隐私与安全性 → 辅助功能」";
+"onboarding.ax.step2"      = "在列表里找到 Kerf，把右侧开关打开";
+"onboarding.ax.step3"      = "**完全退出 Kerf 再重新打开**（辅助功能权限不对运行中的进程生效）";
+"onboarding.ax.openButton" = "打开系统设置";
+
+"onboarding.provider.title"     = "配置 AI 服务";
+"onboarding.provider.subtitle"  = "Kerf 兼容任意 OpenAI 协议端点（OpenAI / DeepSeek / Ark / Ollama 等）。";
+"onboarding.provider.baseURL"   = "Base URL";
+"onboarding.provider.model"     = "Model";
+"onboarding.provider.apiKey"    = "API Key";
+"onboarding.provider.testing"   = "正在测试连接…";
+"onboarding.provider.testOK"    = "连接成功";
+"onboarding.provider.testButton" = "测试连接";
+
+"onboarding.button.prev"     = "上一步";
+"onboarding.button.start"    = "开始 →";
+"onboarding.button.continue" = "继续 →";
+"onboarding.button.gotIt"    = "我知道了，继续";
+"onboarding.button.finish"   = "完成";
+
+/* ──────────────────────────────────────────────────────────
+   Coordinator — failure reasons surfaced to the user via toast
+   ────────────────────────────────────────────────────────── */
+"coord.fail.ax_denied"     = "辅助功能权限未开启 —— 打开系统设置 → 隐私与安全性 → 辅助功能，添加 Kerf 后重启 App。";
+"coord.fail.empty_read"    = "没有读到任何文本——请先选区或在输入框聚焦。";
+"coord.fail.too_long"      = "文本 %d 字符，超过上限 %d。请缩短选区或在偏好设置里调高上限。";
+"coord.fail.confirmed_no"  = "已取消（%d 字符未润色）。";
+"coord.fail.prompt_build"  = "构造提示词失败: %@";
+"coord.fail.prompt_long"   = "文本过长（%d / %d 字符）。请先选区缩小范围。";
+"coord.fail.unauthorized"  = "API Key 无效（401 / 403）。请检查偏好设置 → 模型。";
+"coord.fail.rate_limited"  = "API 限流（429）。请稍后再试。";
+"coord.fail.timeout"       = "AI 请求超时。";
+"coord.fail.cancelled"     = "已取消";
+"coord.fail.llm_generic"   = "AI 调用失败: %@";
+
+/* ──────────────────────────────────────────────────────────
+   AppDelegate / Toast surface
+   ────────────────────────────────────────────────────────── */
+"toast.reading"          = "读取当前文本…";
+"toast.polishing"        = "AI 润色中  ·  按 Esc 取消";
+"toast.writing"          = "写入结果…";
+"toast.success"          = "已润色 %d 字符  ·  %@";
+"toast.copied"           = "结果已复制到剪贴板  ·  请手动粘贴";
+"toast.secureInput"      = "Secure Input 模式  ·  结果已留剪贴板";
+"toast.writeFail"        = "写入失败：%@";
+"toast.paused"           = "Kerf 已暂停";
+"toast.resumed"          = "Kerf 已恢复";
+"toast.ax.requestPrompt" = "辅助功能未授权 —— 请在系统设置中添加 Kerf 后重启";
+
+/* Long-text confirmation NSAlert */
+"alert.longText.title"   = "文本较长（%d 字符）";
+"alert.longText.message" = "超过了 %d 字符的二次确认阈值，可能会消耗较多 token。继续润色？";
+"alert.longText.confirm" = "继续";
+"alert.longText.cancel"  = "取消";
+
+/* ──────────────────────────────────────────────────────────
+   Scene panel
+   ────────────────────────────────────────────────────────── */
+"scenePanel.hint.navigate" = "↑↓ 选择 · ↵ 确认 · esc 取消 · 1-9 直选";
+"scenePanel.empty"         = "还没有可用场景";

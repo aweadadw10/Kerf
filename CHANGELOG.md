@@ -23,6 +23,28 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **Localization: English + Simplified Chinese** — first round of
+  i18n. `KerfData` gains a `Resources/` directory with
+  `en.lproj/Localizable.strings` + `zh-Hans.lproj/Localizable.strings`
+  (72 keys each, parity-checked), plus a small `L10n.t(...)` façade
+  that wraps `NSLocalizedString` against `Bundle.module`. macOS picks
+  the active locale via the standard Cocoa chain (System Settings →
+  Language & Region); the development region stays at `zh-Hans` so
+  any unsupported system language falls back to Chinese.
+
+  Migrated surfaces in this round: menu bar items, Settings sidebar
+  tab names + window title, the entire onboarding wizard, all
+  Coordinator failure reasons, AppDelegate toasts, and the long-text
+  confirmation NSAlert. The `Coordinator.axDeniedReason` sentinel
+  switched to a key-based identifier (`axDeniedReasonKey`) so
+  AppDelegate's match still works across locales. Three new
+  `L10nTests` (48/48 total) lock the lookup contract.
+
+  Not yet localized: Settings tab body content (provider / scenes /
+  app-rules detail forms), tooltips, history-tab strings. These can
+  follow incrementally without further plumbing changes — just add
+  keys to both .strings files and replace string literals with
+  `L10n.t(...)`.
 - **Menu bar shows current shortcuts** — top of the dropdown now
   displays two read-only rows ("静默优化    ⌃⌥⇧K" / "场景面板    ⌃⌥⇧J")
   formatted via `Shortcut.description` from the live KeyboardShortcuts

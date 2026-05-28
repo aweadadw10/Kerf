@@ -69,24 +69,24 @@ public struct OnboardingView: View {
             KerfBrandMark(size: 56)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("欢迎使用 Kerf")
+                Text(L10n.t("onboarding.welcome.title"))
                     .font(.system(size: 28, weight: .bold))
                     .tracking(-0.4)
-                Text("macOS 原生 AI 文本润色工具")
+                Text(L10n.t("onboarding.welcome.subtitle"))
                     .font(.system(size: 14, weight: .regular))
                     .foregroundStyle(.secondary)
             }
 
-            Text("在任意输入框打完字，按下全局快捷键，Kerf 会读取当前文本，按你选的场景润色，再一次性替换回原位置。完全本地控制，支持任意 OpenAI 兼容服务。")
+            Text(L10n.t("onboarding.welcome.body"))
                 .font(.system(size: 13.5))
                 .foregroundStyle(.primary.opacity(0.85))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 10) {
-                bulletRow(icon: "command", text: "默认快捷键 ⌃⌥⇧K 静默润色 · ⌃⌥⇧J 选场景")
-                bulletRow(icon: "lock.shield", text: "API Key 走 Keychain，永不写盘")
-                bulletRow(icon: "menubar.rectangle", text: "纯菜单栏应用，不占 Dock")
+                bulletRow(icon: "command", text: L10n.t("onboarding.welcome.bullet1"))
+                bulletRow(icon: "lock.shield", text: L10n.t("onboarding.welcome.bullet2"))
+                bulletRow(icon: "menubar.rectangle", text: L10n.t("onboarding.welcome.bullet3"))
             }
             .padding(.top, 4)
 
@@ -98,8 +98,8 @@ public struct OnboardingView: View {
     private var accessibilityStep: some View {
         VStack(alignment: .leading, spacing: 22) {
             stepHeader(
-                title: "授权辅助功能",
-                subtitle: "Kerf 需要读取焦点输入框、并把润色结果发送回去。"
+                title: L10n.t("onboarding.ax.title"),
+                subtitle: L10n.t("onboarding.ax.subtitle")
             )
 
             // Live status pill — switches between "未授权" and "已授权" as
@@ -108,7 +108,7 @@ public struct OnboardingView: View {
                 Image(systemName: axGranted ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .foregroundStyle(axGranted ? KerfTokens.accent : KerfTokens.warning)
                     .font(.system(size: 18, weight: .semibold))
-                Text(axGranted ? "已授权 — 可以继续下一步" : "尚未授权 — 请打开系统设置")
+                Text(L10n.t(axGranted ? "onboarding.ax.granted" : "onboarding.ax.denied"))
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(.primary)
                 Spacer()
@@ -121,14 +121,14 @@ public struct OnboardingView: View {
             )
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("怎么做")
+                Text(L10n.t("onboarding.ax.howto"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .textCase(.uppercase)
                     .tracking(0.4)
-                stepNumber(1, "点击下方按钮，跳转到「系统设置 → 隐私与安全性 → 辅助功能」")
-                stepNumber(2, "在列表里找到 Kerf，把右侧开关打开")
-                stepNumber(3, "**完全退出 Kerf 再重新打开**（辅助功能权限不对运行中的进程生效）")
+                stepNumber(1, L10n.t("onboarding.ax.step1"))
+                stepNumber(2, L10n.t("onboarding.ax.step2"))
+                stepNumber(3, L10n.t("onboarding.ax.step3"))
             }
 
             Button {
@@ -136,7 +136,7 @@ public struct OnboardingView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "gear")
-                    Text("打开系统设置")
+                    Text(L10n.t("onboarding.ax.openButton"))
                 }
                 .font(.system(size: 13, weight: .medium))
                 .padding(.horizontal, 14)
@@ -156,14 +156,14 @@ public struct OnboardingView: View {
     private var providerStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             stepHeader(
-                title: "配置 AI 服务",
-                subtitle: "Kerf 兼容任意 OpenAI 协议端点（OpenAI / DeepSeek / Ark / Ollama 等）。"
+                title: L10n.t("onboarding.provider.title"),
+                subtitle: L10n.t("onboarding.provider.subtitle")
             )
 
             VStack(alignment: .leading, spacing: 12) {
-                providerField("Base URL", binding: $prefs.provider.baseURL, placeholder: "https://api.openai.com/v1")
-                providerField("Model", binding: $prefs.provider.model, placeholder: "gpt-4o-mini")
-                providerField("API Key", binding: $prefs.apiKey, placeholder: "sk-...", secure: true)
+                providerField(L10n.t("onboarding.provider.baseURL"), binding: $prefs.provider.baseURL, placeholder: "https://api.openai.com/v1")
+                providerField(L10n.t("onboarding.provider.model"), binding: $prefs.provider.model, placeholder: "gpt-4o-mini")
+                providerField(L10n.t("onboarding.provider.apiKey"), binding: $prefs.apiKey, placeholder: "sk-...", secure: true)
             }
 
             // Connection status indicator — purely informational. We don't
@@ -256,12 +256,12 @@ public struct OnboardingView: View {
                 Color.clear.frame(height: 1)
             case .testing:
                 ProgressView().scaleEffect(0.6).frame(width: 16, height: 16)
-                Text("正在测试连接…").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(L10n.t("onboarding.provider.testing")).font(.system(size: 12)).foregroundStyle(.secondary)
             case .ok:
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(KerfTokens.accent)
                     .font(.system(size: 14))
-                Text("连接成功").font(.system(size: 12)).foregroundStyle(KerfTokens.accent)
+                Text(L10n.t("onboarding.provider.testOK")).font(.system(size: 12)).foregroundStyle(KerfTokens.accent)
             case .fail(let reason):
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(KerfTokens.danger)
@@ -270,7 +270,7 @@ public struct OnboardingView: View {
                     .lineLimit(2)
             }
             Spacer()
-            Button("测试连接") {
+            Button(L10n.t("onboarding.provider.testButton")) {
                 testConnection()
             }
             .buttonStyle(.plain)
@@ -304,7 +304,7 @@ public struct OnboardingView: View {
             Spacer()
 
             if step > 0 {
-                Button("上一步") {
+                Button(L10n.t("onboarding.button.prev")) {
                     step -= 1
                 }
                 .buttonStyle(.plain)
@@ -344,9 +344,9 @@ public struct OnboardingView: View {
 
     private var primaryLabel: String {
         switch step {
-        case 0: return "开始 →"
-        case 1: return axGranted ? "继续 →" : "我知道了，继续"
-        default: return "完成"
+        case 0: return L10n.t("onboarding.button.start")
+        case 1: return L10n.t(axGranted ? "onboarding.button.continue" : "onboarding.button.gotIt")
+        default: return L10n.t("onboarding.button.finish")
         }
     }
 
@@ -375,20 +375,23 @@ public struct OnboardingView: View {
             } catch let err as LLMError {
                 connectionStatus = .fail(reason: friendlyError(err))
             } catch {
-                connectionStatus = .fail(reason: "连接失败：\(error.localizedDescription)")
+                connectionStatus = .fail(reason: L10n.t("coord.fail.llm_generic", error.localizedDescription))
             }
         }
     }
 
     private func friendlyError(_ err: LLMError) -> String {
+        // Reuse Coordinator's localized failure keys — the same set of
+        // user-visible problems can surface either from a real polish
+        // or from the onboarding "test connection" probe.
         switch err {
-        case .unauthorized:        return "API Key 无效（401 / 403）"
-        case .rateLimited:         return "限流（429），请稍后再试"
-        case .timeout:             return "请求超时"
-        case .badResponse(let m):  return "响应格式异常：\(m)"
-        case .network(let m):      return "网络错误：\(m)"
-        case .decoding(let m):     return "响应解码失败：\(m)"
-        case .cancelled:           return "已取消"
+        case .unauthorized:        return L10n.t("coord.fail.unauthorized")
+        case .rateLimited:         return L10n.t("coord.fail.rate_limited")
+        case .timeout:             return L10n.t("coord.fail.timeout")
+        case .badResponse(let m):  return L10n.t("coord.fail.llm_generic", m)
+        case .network(let m):      return L10n.t("coord.fail.llm_generic", m)
+        case .decoding(let m):     return L10n.t("coord.fail.llm_generic", m)
+        case .cancelled:           return L10n.t("coord.fail.cancelled")
         }
     }
 

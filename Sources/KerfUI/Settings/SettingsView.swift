@@ -1,18 +1,24 @@
 import SwiftUI
+import KerfData
 
 /// Root settings layout. Custom sidebar + scrollable detail pane. Replaces
 /// SwiftUI's stock `NavigationSplitView` so we get full control over chrome,
 /// padding, dividers, and selection visuals.
 public struct SettingsView: View {
     public enum Tab: String, CaseIterable, Identifiable {
-        case general    = "通用"
-        case provider   = "模型"
-        case shortcuts  = "快捷键"
-        case appRules   = "应用规则"
-        case scenes     = "场景"
-        case history    = "历史"
+        case general    = "settings.tab.general"
+        case provider   = "settings.tab.provider"
+        case shortcuts  = "settings.tab.shortcuts"
+        case appRules   = "settings.tab.appRules"
+        case scenes     = "settings.tab.scenes"
+        case history    = "settings.tab.history"
 
         public var id: String { rawValue }
+
+        /// Localized display name shown in the sidebar and as the
+        /// detail-pane title. `rawValue` is the L10n key; resolving it
+        /// here keeps the call sites a single property access.
+        public var displayName: String { L10n.t(rawValue) }
 
         var systemImage: String {
             switch self {
@@ -37,7 +43,7 @@ public struct SettingsView: View {
                 items: Tab.allCases.map {
                     SettingsSidebar<Tab>.Item(
                         id: $0,
-                        label: $0.rawValue,
+                        label: $0.displayName,
                         systemImage: $0.systemImage
                     )
                 },
@@ -78,7 +84,7 @@ public struct SettingsView: View {
     }
 
     private var detailTitle: some View {
-        Text(selected.rawValue)
+        Text(selected.displayName)
             .font(.system(size: 28, weight: .semibold))
             .tracking(-0.5)
             .foregroundStyle(.primary)
