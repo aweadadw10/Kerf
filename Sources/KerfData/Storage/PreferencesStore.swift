@@ -77,5 +77,11 @@ public final class PreferencesStore {
         public static let defaultSceneID = "kerf.defaultSceneID"
         public static let maxTextLength = "kerf.maxTextLength"
         public static let confirmTextLength = "kerf.confirmTextLength"
+
+        /// Flipped to `true` once the first-launch onboarding wizard runs to
+        /// completion. Unset on a fresh install → wizard shows; set → menu
+        /// bar quietly initializes and the wizard never re-appears unless
+        /// the user explicitly resets prefs.
+        public static let hasOnboarded = "kerf.hasOnboarded"
     }
 }

@@ -38,6 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// reliably in accessory-policy menu-bar apps.
     private lazy var settingsWindow = SettingsWindowController(prefs: prefs)
 
+    /// First-launch wizard. Same AppKit-hosted pattern as settings.
+    private lazy var onboardingWindow = OnboardingWindowController(prefs: prefs)
+
     /// Raycast-style centered translucent panel for picking a scene.
     private let scenePanel = ScenePanelController()
 
@@ -53,13 +56,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         menuBar.install(
             openSettings: { [weak self] in self?.settingsWindow.show() },
-            togglePause: { [weak self] in self?.togglePause() }
+            togglePause: { [weak self] in self?.togglePause() },
+            openOnboarding: { [weak self] in self?.onboardingWindow.show() }
         )
 
         checkAndReportAccessibilityStatus()
         bootstrapCoordinator()
         observePreferenceChanges()
         startHotkeys()
+
+        // First-launch wizard. Deferred one runloop tick so the menu bar
+        // is fully installed before the window asks for activation —
+        // otherwise the very first launch occasionally produces a
+        // "ghost" menu bar icon that only renders after the wizard
+        // closes.
+        DispatchQueue.main.async { [weak self] in
+            self?.onboardingWindow.showIfNeeded()
+        }
     }
 
     // MARK: - Pause / resume

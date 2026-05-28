@@ -23,6 +23,24 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **First-launch onboarding wizard** — three-step modal shown the first
+  time Kerf opens (`PreferencesStore.Keys.hasOnboarded` flag in
+  UserDefaults, defaults to false). Welcome / Accessibility / Provider
+  steps:
+  - Welcome surfaces the `KerfBrandMark`, tagline, and a 3-bullet
+    feature summary.
+  - Accessibility step polls `AXIsProcessTrusted()` every 1.5s and
+    flips a live status chip between "未授权" (amber) and "已授权"
+    (emerald). Includes a one-tap "打开系统设置" deeplink and
+    explicit "授权后请重启 Kerf" callout.
+  - Provider step binds Base URL / Model / API Key directly to
+    `AppPreferences`; "测试连接" fires a ping completion and renders a
+    pass/fail chip with the friendly error message. "完成" flips the
+    `hasOnboarded` flag so the window never reappears.
+  Hosted by `OnboardingWindowController` in a plain `NSWindow` (same
+  pattern as Settings — SwiftUI window scenes are flaky in accessory
+  mode). Menu bar now has a "重新运行设置向导…" item to re-launch
+  the wizard on demand.
 - **DMG installer** — `scripts/package-dmg.sh` wraps `dist/Kerf.app` in
   a compressed UDZO disk image (`dist/Kerf-<version>.dmg`, ≈6 MB) with
   the conventional drag-to-Applications layout (`Kerf.app` + a symlink

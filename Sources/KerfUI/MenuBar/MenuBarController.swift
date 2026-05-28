@@ -11,6 +11,7 @@ public final class MenuBarController: NSObject {
     private var statusItem: NSStatusItem?
     private var openSettingsHandler: (() -> Void)?
     private var togglePauseHandler: (() -> Void)?
+    private var openOnboardingHandler: (() -> Void)?
 
     /// Whether hotkeys are currently silenced. Drives the menu item label
     /// ("暂停 Kerf" vs "恢复 Kerf") and the menu bar icon variant
@@ -28,10 +29,12 @@ public final class MenuBarController: NSObject {
 
     public func install(
         openSettings: @escaping () -> Void,
-        togglePause: @escaping () -> Void
+        togglePause: @escaping () -> Void,
+        openOnboarding: @escaping () -> Void
     ) {
         self.openSettingsHandler = openSettings
         self.togglePauseHandler = togglePause
+        self.openOnboardingHandler = openOnboarding
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         configureButton(item.button)
@@ -54,6 +57,12 @@ public final class MenuBarController: NSObject {
         self.pauseMenuItem = pauseItem
 
         menu.addItem(.separator())
+
+        let onboardingItem = NSMenuItem(title: "重新运行设置向导…",
+                                        action: #selector(triggerOpenOnboarding),
+                                        keyEquivalent: "")
+        onboardingItem.target = self
+        menu.addItem(onboardingItem)
 
         let aboutItem = NSMenuItem(title: "关于 Kerf",
                                    action: #selector(showAbout),
@@ -85,6 +94,10 @@ public final class MenuBarController: NSObject {
 
     @objc private func triggerTogglePause() {
         togglePauseHandler?()
+    }
+
+    @objc private func triggerOpenOnboarding() {
+        openOnboardingHandler?()
     }
 
     @objc private func showAbout() {
