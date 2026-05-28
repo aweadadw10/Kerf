@@ -1,4 +1,5 @@
 import AppKit
+import KeyboardShortcuts
 
 /// Owns the menu-bar `NSStatusItem`. Kerf is an accessory app (no Dock icon),
 /// so this is the user's primary entry point to Settings / pause / quit.
@@ -13,6 +14,22 @@ public final class MenuBarController: NSObject {
     private var togglePauseHandler: (() -> Void)?
     private var openOnboardingHandler: (() -> Void)?
     private var checkForUpdatesHandler: (() -> Void)?
+
+    /// Read-only menu rows that show the user's current bindings.
+    /// We don't use `NSMenuItem.setShortcut(for:)` (which the library
+    /// provides) because that wires the binding into `keyEquivalent` —
+    /// macOS then intercepts the keystroke while the menu is open,
+    /// buffering the global hotkey until the menu closes. Showing the
+    /// glyphs inline as part of the title text avoids that interception
+    /// and is also more obvious to users (a real shortcut on a menu item
+    /// reads as "click this item to run", not "informational").
+    private var silentOptimizeShortcutItem: NSMenuItem?
+    private var scenePanelShortcutItem: NSMenuItem?
+    private var shortcutObserver: NSObjectProtocol?
+    // We don't bother removing the observer on deinit — MenuBarController
+    // is owned by AppDelegate for the app's whole lifetime, and the
+    // [weak self] capture in the observer block keeps the reference
+    // graph clean.
 
     /// Whether hotkeys are currently silenced. Drives the menu item label
     /// ("暂停 Kerf" vs "恢复 Kerf") and the menu bar icon variant
@@ -43,6 +60,24 @@ public final class MenuBarController: NSObject {
         configureButton(item.button)
 
         let menu = NSMenu()
+
+        // Read-only "current bindings" group. `isEnabled = false` makes
+        // the rows look like passive informational text (dimmed) and
+        // makes them un-clickable.
+        let optimizeRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        optimizeRow.isEnabled = false
+        menu.addItem(optimizeRow)
+        self.silentOptimizeShortcutItem = optimizeRow
+
+        let sceneRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        sceneRow.isEnabled = false
+        menu.addItem(sceneRow)
+        self.scenePanelShortcutItem = sceneRow
+
+        refreshShortcutLabels()
+        installShortcutChangeObserver()
+
+        menu.addItem(.separator())
 
         let settingsItem = NSMenuItem(title: "偏好设置…",
                                       action: #selector(triggerOpenSettings),
@@ -93,6 +128,52 @@ public final class MenuBarController: NSObject {
     /// title / icon reflect reality even if state changed by another path.
     public func setPaused(_ value: Bool) {
         paused = value
+    }
+
+    // MARK: - Shortcut display
+
+    /// Format the two shortcut rows with the current bindings. Called on
+    /// install + whenever the `shortcutByNameDidChange` notification
+    /// fires (i.e. the user picks a new shortcut in Settings → 快捷键).
+    private func refreshShortcutLabels() {
+        silentOptimizeShortcutItem?.title = formatShortcutRow(
+            label: "静默优化",
+            name: .silentOptimize
+        )
+        scenePanelShortcutItem?.title = formatShortcutRow(
+            label: "场景面板",
+            name: .scenePanel
+        )
+    }
+
+    private func formatShortcutRow(label: String, name: KeyboardShortcuts.Name) -> String {
+        let glyphs: String = {
+            if let shortcut = KeyboardShortcuts.getShortcut(for: name) {
+                return shortcut.description
+            }
+            return "未绑定"
+        }()
+        // Two leading spaces give the row a little breathing room from
+        // the menu's left edge so it doesn't read as "this is clickable".
+        return "  \(label)    \(glyphs)"
+    }
+
+    private func installShortcutChangeObserver() {
+        guard shortcutObserver == nil else { return }
+        // The library posts this notification when the user records a
+        // new shortcut, but the symbol itself is `internal` and not
+        // re-exported. Re-declaring the same raw string here matches by
+        // value (Notification.Name is a transparent string wrapper).
+        let name = Notification.Name("KeyboardShortcuts_shortcutByNameDidChange")
+        shortcutObserver = NotificationCenter.default.addObserver(
+            forName: name,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshShortcutLabels()
+            }
+        }
     }
 
     // MARK: - Actions

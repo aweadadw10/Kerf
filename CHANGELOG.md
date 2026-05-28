@@ -23,6 +23,14 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **Menu bar shows current shortcuts** — top of the dropdown now
+  displays two read-only rows ("静默优化    ⌃⌥⇧K" / "场景面板    ⌃⌥⇧J")
+  formatted via `Shortcut.description` from the live KeyboardShortcuts
+  bindings. Updates immediately when the user rebinds in Settings →
+  快捷键 via the library's `KeyboardShortcuts_shortcutByNameDidChange`
+  notification. Rows are disabled NSMenuItems (no click handler, no
+  `keyEquivalent`) so they read as informational and don't intercept
+  the global hotkey while the menu is open.
 - **History ledger** — every completed polish now persists to
   `~/Library/Application Support/com.kerf.app/history.json` as a
   `HistoryEntry` (UUID, timestamp, originalText, polishedText,
