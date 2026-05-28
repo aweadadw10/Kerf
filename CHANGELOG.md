@@ -23,6 +23,15 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **DMG installer** — `scripts/package-dmg.sh` wraps `dist/Kerf.app` in
+  a compressed UDZO disk image (`dist/Kerf-<version>.dmg`, ≈6 MB) with
+  the conventional drag-to-Applications layout (`Kerf.app` + a symlink
+  to `/Applications`). Version is read from `Info.plist` so the
+  filename tracks releases automatically. Output is unsigned (ad-hoc
+  certs can't sign DMGs) so end users still run `xattr -cr` after
+  install — documented in README. Verified by `hdiutil verify`,
+  mounting, and re-running `codesign --verify --deep` on the mounted
+  bundle.
 - **`.app` bundle + AppIcon** — `scripts/build-and-sign.sh` assembles
   `dist/Kerf.app` with the canonical macOS layout (`Contents/MacOS/Kerf`,
   `Contents/Info.plist`, `Contents/Resources/{AppIcon.icns,*.bundle}`),

@@ -105,15 +105,32 @@ export KERF_MODEL=llama3.2
 swift run Kerf
 ```
 
+## Install (DMG)
+
+```bash
+./scripts/build-and-sign.sh        # → dist/Kerf.app
+./scripts/package-dmg.sh           # → dist/Kerf-<version>.dmg (≈6 MB)
+```
+
+End users:
+
+1. Download `Kerf-X.Y.Z.dmg` from GitHub Releases.
+2. Double-click → drag **Kerf** onto **Applications**.
+3. **Strip the quarantine xattr** (Kerf is ad-hoc signed; macOS Gatekeeper otherwise refuses to launch a non-notarized binary):
+   ```bash
+   xattr -cr /Applications/Kerf.app
+   ```
+4. Launch from Spotlight or Applications.
+5. **Grant Accessibility permission** on first launch — macOS will pop the system dialog, and Kerf opens System Settings → Privacy & Security → Accessibility for you. Toggle Kerf on, then **fully quit and relaunch** (AX grants don't apply to running processes).
+
 ## Using it
 
-1. Launch (`swift run Kerf`). A small "L" appears in the menu bar; the Dock stays empty.
-2. **Grant Accessibility permission** on first launch. macOS prompts — open System Settings → Privacy & Security → Accessibility and tick the running Kerf binary. **Restart the app afterwards** (AX permissions don't apply to running processes).
-3. Configure your provider in Settings → 模型 (or use `KERF_*` env vars).
-4. Open any text input — 备忘录, Mail, Safari, VS Code, Claude desktop, 微信, etc.
-5. Press **⌃⌥⇧K** to silently polish the current text.
-6. Press **⌃⌥⇧J** to open the scene picker (Raycast-style centered panel), use ↑↓ + Enter or 1–9 to pick.
-7. While polishing, press **Esc** to cancel.
+1. A small kerf-line glyph appears in the menu bar; the Dock stays empty (`LSUIElement = true`).
+2. Configure your provider in Settings → 模型 (or use `KERF_*` env vars).
+3. Open any text input — 备忘录, Mail, Safari, VS Code, Claude desktop, 微信, etc.
+4. Press **⌃⌥⇧K** to silently polish the current text.
+5. Press **⌃⌥⇧J** to open the scene picker (Raycast-style centered panel), use ↑↓ + Enter or 1–9 to pick.
+6. While polishing, press **Esc** to cancel.
 
 ### Read & write tiers
 
