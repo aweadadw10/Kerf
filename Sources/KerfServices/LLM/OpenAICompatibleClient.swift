@@ -1,5 +1,6 @@
 import Foundation
 import KerfData
+import os.log
 
 /// OpenAI-compatible chat-completions client. Talks to any vendor that
 /// implements the `/chat/completions` schema — OpenAI, DeepSeek, Ark,
@@ -16,6 +17,16 @@ public final class OpenAICompatibleClient: LLMProvider {
     private let apiKeyProvider: @Sendable () async -> String?
     private let urlSession: URLSession
 
+    /// Logs every request/response with timing + the disable-thinking
+    /// flags we sent. View live in Console.app
+    /// (subsystem: com.kerf.app, category: LLM) or after the fact via
+    ///     log show --process Kerf --predicate \
+    ///       'subsystem == "com.kerf.app" AND category == "LLM"' \
+    ///       --last 10m --info
+    /// The body's already non-sensitive (API key is in the
+    /// Authorization header, not the JSON), so we can log it freely.
+    private let log = Logger(subsystem: "com.kerf.app", category: "LLM")
+
     public init(
         config: ProviderConfig,
         apiKeyProvider: @escaping @Sendable () async -> String?,
@@ -28,9 +39,47 @@ public final class OpenAICompatibleClient: LLMProvider {
 
     public func complete(messages: [LLMMessage], temperature: Double) async throws -> String {
         let request = try await buildRequest(messages: messages, temperature: temperature)
+
+        // What did we actually send? Pull the body back out of the
+        // URLRequest and surface the keys we care about — the rest of
+        // the body is the prompt text which logs noisily.
+        logRequest(request)
+
+        let start = ContinuousClock().now
         let (data, response) = try await sendWithErrorMapping(request)
+        let elapsed = ContinuousClock().now - start
+
         try mapHTTPStatus(response, body: data)
-        return try decodeNonStreamContent(data)
+        let content = try decodeNonStreamContent(data)
+
+        log.info("[llm] elapsed=\(elapsed.description, privacy: .public) responseBytes=\(data.count, privacy: .public) outputChars=\(content.count, privacy: .public)")
+        return content
+    }
+
+    /// Surface the model + disable-thinking flags + payload size on
+    /// every request so we can prove what's actually going over the
+    /// wire (instead of guessing). Logged at info level so it shows up
+    /// in Console.app without needing debug enablement.
+    private func logRequest(_ request: URLRequest) {
+        guard let body = request.httpBody,
+              let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+        else {
+            log.info("[llm] →POST \(request.url?.absoluteString ?? "?", privacy: .public) (body unreadable)")
+            return
+        }
+        let model        = json["model"]            as? String  ?? "?"
+        let reasoning    = json["reasoning_effort"] as? String  ?? "<not sent>"
+        let enableThink  = json["enable_thinking"]  as? Bool
+        let thinkingObj  = json["thinking"]         as? [String: Any]
+        let thinkingType = thinkingObj?["type"]     as? String  ?? "<not sent>"
+        let temp         = json["temperature"]      as? Double  ?? -1
+        log.info("""
+        [llm] →POST \(request.url?.absoluteString ?? "?", privacy: .public)
+        [llm]   model=\(model, privacy: .public) temperature=\(temp, privacy: .public) bodyBytes=\(body.count, privacy: .public)
+        [llm]   reasoning_effort=\(reasoning, privacy: .public)
+        [llm]   enable_thinking=\(enableThink.map(String.init(describing:)) ?? "<not sent>", privacy: .public)
+        [llm]   thinking.type=\(thinkingType, privacy: .public)
+        """)
     }
 
     // MARK: - Request construction
