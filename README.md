@@ -108,9 +108,31 @@ swift run Kerf
 ## Install (DMG)
 
 ```bash
-./scripts/build-and-sign.sh        # → dist/Kerf.app
-./scripts/package-dmg.sh           # → dist/Kerf-<version>.dmg (≈6 MB)
+./scripts/build-and-sign.sh        # → dist/Kerf.app  (≈12 MB, Sparkle embedded)
+./scripts/package-dmg.sh           # → dist/Kerf-<version>.dmg (≈7 MB)
 ```
+
+### Cutting a release
+
+```bash
+# 1. bump CFBundleShortVersionString + CFBundleVersion in Resources/Info.plist
+# 2. rebuild
+./scripts/build-and-sign.sh
+./scripts/package-dmg.sh
+
+# 3. sign the DMG with the EdDSA private key (Keychain item SUSignatureService)
+./scripts/sign-dmg-for-sparkle.sh
+# → prints the <item> XML; paste into Resources/appcast.xml
+
+# 4. commit the new appcast.xml, tag the release, attach the DMG + appcast
+git tag v0.1.0 && git push --tags
+# (then upload dist/Kerf-0.1.0.dmg + Resources/appcast.xml to GitHub Releases)
+```
+
+End-user clients fetch `appcast.xml` from `SUFeedURL`, verify the
+`sparkle:edSignature` against the `SUPublicEDKey` baked into Info.plist,
+download the DMG, and install. Ad-hoc-signed apps still get a fully
+authenticated update channel this way.
 
 End users:
 

@@ -67,5 +67,38 @@
       driven by AXIsProcessTrustedWithOptions — macOS shows its own
       system dialog, no Info.plist usage description required.
     -->
+
+    <!--
+      Sparkle auto-update configuration.
+
+      SUPublicEDKey is the EdDSA public key — generated locally via
+      `.build/artifacts/sparkle/Sparkle/bin/generate_keys`. The matching
+      private key lives in the release machine's Keychain (item name
+      `SUSignatureService`) and is used by `sign_update` when staging
+      new DMGs. Sparkle refuses any update whose EdDSA signature
+      doesn't verify against this public key — that's how ad-hoc-signed
+      apps still get a secure update path.
+
+      SUFeedURL points at the published appcast.xml. We host it on
+      GitHub Releases (the same place the DMG lives), so updating the
+      release implicitly updates the feed. Replace this placeholder
+      with your actual repository URL before cutting a public release.
+
+      SUEnableAutomaticChecks controls whether Sparkle silently polls
+      for updates on its own schedule (every SUScheduledCheckInterval
+      seconds). We default to true so users on stale builds eventually
+      get nudged without opening the "检查更新…" menu item.
+    -->
+    <key>SUPublicEDKey</key>
+    <string>7CFT5+QNVPYVjhYua0e7dIp/PKYEBxckFfPGv8bBtUY=</string>
+
+    <key>SUFeedURL</key>
+    <string>https://example.com/kerf/appcast.xml</string>
+
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
 </dict>
 </plist>

@@ -53,12 +53,54 @@ for bundle in "$BUILD_DIR"/*.bundle; do
 done
 shopt -u nullglob
 
-# Ad-hoc sign. `--deep` walks every nested bundle (resource bundles + Sparkle
-# helpers in the future). `--options runtime` opts into hardened runtime so
-# Gatekeeper warnings don't block local launch. The `-` identity means
+# Embed Sparkle.framework into Contents/Frameworks/. Sparkle 2.x ships as
+# a binary xcframework via SwiftPM; the per-arch Sparkle.framework lands
+# next to the binary at .build/<arch>/<config>/Sparkle.framework. It
+# carries XPC services (`Contents/XPCServices/`) and an `Updater.app`
+# helper inside, so the source-of-truth copy is fully self-contained —
+# just drop it into the .app, fix the executable's @rpath search list
+# so dyld looks in Contents/Frameworks/ instead of Contents/MacOS/, and
+# codesign --deep takes care of the rest.
+SPARKLE_SRC="$BUILD_DIR/Sparkle.framework"
+if [[ -d "$SPARKLE_SRC" ]]; then
+    echo "▶ Embedding Sparkle.framework…"
+    mkdir -p "$CONTENTS/Frameworks"
+    cp -R "$SPARKLE_SRC" "$CONTENTS/Frameworks/Sparkle.framework"
+
+    # SwiftPM bakes only `@executable_path/` into LC_RPATH; for an .app
+    # bundle we also need `@executable_path/../Frameworks`. Without this
+    # dyld looks for Sparkle inside Contents/MacOS/ and the binary
+    # crashes at launch ("Library not loaded: @rpath/Sparkle.framework…").
+    if ! otool -l "$MACOS/$APP_NAME" | grep -q "@executable_path/../Frameworks"; then
+        install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS/$APP_NAME"
+    fi
+else
+    echo "⚠️  Sparkle.framework not found at $SPARKLE_SRC — skipping. Auto-update will be disabled."
+fi
+
+# Ad-hoc sign. We sign nested artifacts first (deepest → shallowest) so
+# every component carries a valid seal before the outer .app gets sealed.
+# `--options runtime` opts into hardened runtime; the `-` identity is
 # ad-hoc, which is acceptable for GitHub-Releases distribution.
-echo "▶ Ad-hoc signing…"
-codesign --force --deep --options runtime --sign - "$APP_DIR"
+echo "▶ Ad-hoc signing nested components…"
+if [[ -d "$CONTENTS/Frameworks/Sparkle.framework" ]]; then
+    # Sign every Mach-O helper Sparkle ships, then the framework itself.
+    find "$CONTENTS/Frameworks/Sparkle.framework" \
+        \( -name "Autoupdate" -o -name "Updater.app" -o -name "*.xpc" \) \
+        -print 2>/dev/null \
+        | while read -r helper; do
+            codesign --force --options runtime --sign - "$helper" 2>/dev/null || true
+        done
+    codesign --force --options runtime --sign - "$CONTENTS/Frameworks/Sparkle.framework"
+fi
+
+echo "▶ Ad-hoc signing app bundle…"
+# The entitlements disable library validation so dyld will load
+# Sparkle.framework even though Kerf and Sparkle have different
+# ad-hoc identities. See Resources/Kerf.entitlements for the rationale.
+codesign --force --deep --options runtime \
+    --entitlements Resources/Kerf.entitlements \
+    --sign - "$APP_DIR"
 codesign --verify --deep --strict --verbose=2 "$APP_DIR"
 
 # Strip the quarantine xattr so the app launches cleanly from the build

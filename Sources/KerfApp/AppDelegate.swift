@@ -41,6 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// First-launch wizard. Same AppKit-hosted pattern as settings.
     private lazy var onboardingWindow = OnboardingWindowController(prefs: prefs)
 
+    /// Sparkle owner. Starting `SPUStandardUpdaterController` on init kicks
+    /// off the background scheduler (honors `SUEnableAutomaticChecks` +
+    /// `SUScheduledCheckInterval` from Info.plist).
+    private lazy var updater = UpdaterController()
+
     /// Raycast-style centered translucent panel for picking a scene.
     private let scenePanel = ScenePanelController()
 
@@ -57,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar.install(
             openSettings: { [weak self] in self?.settingsWindow.show() },
             togglePause: { [weak self] in self?.togglePause() },
-            openOnboarding: { [weak self] in self?.onboardingWindow.show() }
+            openOnboarding: { [weak self] in self?.onboardingWindow.show() },
+            checkForUpdates: { [weak self] in self?.updater.checkForUpdates() }
         )
 
         checkAndReportAccessibilityStatus()

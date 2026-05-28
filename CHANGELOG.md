@@ -23,6 +23,30 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **Sparkle auto-update (2.9.2)** — Sparkle.framework is embedded into
+  `Kerf.app/Contents/Frameworks/` by `build-and-sign.sh`. EdDSA key
+  pair generated once via `bin/generate_keys` (private key in Keychain
+  `SUSignatureService`, public key in `Info.plist` under
+  `SUPublicEDKey`). `UpdaterController` owns the
+  `SPUStandardUpdaterController`; a "检查更新…" menu item runs an
+  on-demand check, and the background scheduler polls every 24h
+  (`SUEnableAutomaticChecks` + `SUScheduledCheckInterval`).
+  `scripts/sign-dmg-for-sparkle.sh` produces the
+  `<item sparkle:edSignature="...">` XML block to paste into
+  `Resources/appcast.xml`. Release flow + appcast template documented
+  in README "Cutting a release". Sparkle helpers (Autoupdate,
+  Updater.app, Downloader.xpc, Installer.xpc) are individually re-signed
+  before the outer .app gets sealed.
+- Fixed two Sparkle-loading bugs surfaced during testing:
+  - SwiftPM bakes only `@executable_path/` into the binary's
+    `LC_RPATH`; the build script now appends
+    `@executable_path/../Frameworks` via `install_name_tool` so dyld
+    looks in the right place.
+  - Hardened runtime's library validation refused to load
+    `Sparkle.framework` because Kerf and Sparkle have independent
+    ad-hoc signatures (no matching Team Identifier). A new
+    `Resources/Kerf.entitlements` opts out with
+    `com.apple.security.cs.disable-library-validation`.
 - **First-launch onboarding wizard** — three-step modal shown the first
   time Kerf opens (`PreferencesStore.Keys.hasOnboarded` flag in
   UserDefaults, defaults to false). Welcome / Accessibility / Provider

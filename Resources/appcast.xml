@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kerf Sparkle update feed.
+
+  Hosting: upload this file to GitHub Releases (alongside the DMG) and
+  reference it from `Resources/Info.plist` via the `SUFeedURL` key. The
+  conventional URL pattern is:
+
+      https://github.com/<user>/kerf/releases/latest/download/appcast.xml
+
+  Workflow per release:
+    1. Bump CFBundleShortVersionString + CFBundleVersion in Info.plist.
+    2. ./scripts/build-and-sign.sh         → dist/Kerf.app
+    3. ./scripts/package-dmg.sh            → dist/Kerf-X.Y.Z.dmg
+    4. ./scripts/sign-dmg-for-sparkle.sh   → prints <item> XML
+    5. Replace the <item> block below with the printed output.
+    6. Update <description> with the release notes.
+    7. Commit appcast.xml.
+    8. Create a GitHub Release tagged v<version>, attach the DMG + this
+       appcast.xml. Sparkle clients fetch this URL, verify the
+       sparkle:edSignature against the embedded SUPublicEDKey, then
+       download + install the new DMG.
+-->
+<rss version="2.0"
+     xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"
+     xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>Kerf Updates</title>
+        <link>https://github.com/example/kerf</link>
+        <description>Latest releases of Kerf.</description>
+        <language>zh-CN</language>
+
+        <item>
+            <title>Version 0.1.0</title>
+            <pubDate>Wed, 28 May 2026 12:00:00 +0800</pubDate>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <p>First public alpha. End-to-end macOS AI text polish loop.</p>
+                <ul>
+                    <li>Global hotkey ⌃⌥⇧K silent polish · ⌃⌥⇧J scene picker.</li>
+                    <li>OpenAI-compatible — works with OpenAI / DeepSeek / Ark / Ollama / LM Studio / 各种中转.</li>
+                    <li>Per-app rules, custom scenes, length gates, Esc cancel.</li>
+                </ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/example/kerf/releases/download/v0.1.0/Kerf-0.1.0.dmg"
+                length="6500000"
+                type="application/octet-stream"
+                sparkle:edSignature="REPLACE_WITH_OUTPUT_FROM_sign-dmg-for-sparkle.sh" />
+        </item>
+    </channel>
+</rss>

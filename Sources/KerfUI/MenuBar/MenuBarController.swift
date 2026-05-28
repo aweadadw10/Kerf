@@ -12,6 +12,7 @@ public final class MenuBarController: NSObject {
     private var openSettingsHandler: (() -> Void)?
     private var togglePauseHandler: (() -> Void)?
     private var openOnboardingHandler: (() -> Void)?
+    private var checkForUpdatesHandler: (() -> Void)?
 
     /// Whether hotkeys are currently silenced. Drives the menu item label
     /// ("暂停 Kerf" vs "恢复 Kerf") and the menu bar icon variant
@@ -30,11 +31,13 @@ public final class MenuBarController: NSObject {
     public func install(
         openSettings: @escaping () -> Void,
         togglePause: @escaping () -> Void,
-        openOnboarding: @escaping () -> Void
+        openOnboarding: @escaping () -> Void,
+        checkForUpdates: @escaping () -> Void
     ) {
         self.openSettingsHandler = openSettings
         self.togglePauseHandler = togglePause
         self.openOnboardingHandler = openOnboarding
+        self.checkForUpdatesHandler = checkForUpdates
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         configureButton(item.button)
@@ -63,6 +66,12 @@ public final class MenuBarController: NSObject {
                                         keyEquivalent: "")
         onboardingItem.target = self
         menu.addItem(onboardingItem)
+
+        let updatesItem = NSMenuItem(title: "检查更新…",
+                                     action: #selector(triggerCheckForUpdates),
+                                     keyEquivalent: "")
+        updatesItem.target = self
+        menu.addItem(updatesItem)
 
         let aboutItem = NSMenuItem(title: "关于 Kerf",
                                    action: #selector(showAbout),
@@ -98,6 +107,10 @@ public final class MenuBarController: NSObject {
 
     @objc private func triggerOpenOnboarding() {
         openOnboardingHandler?()
+    }
+
+    @objc private func triggerCheckForUpdates() {
+        checkForUpdatesHandler?()
     }
 
     @objc private func showAbout() {
