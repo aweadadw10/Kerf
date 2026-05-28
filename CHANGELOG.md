@@ -23,6 +23,18 @@ once a `1.0.0` line is cut.
   XCTest (never in the AX list) can opt out.
 
 ### Added
+- **History ledger** — every completed polish now persists to
+  `~/Library/Application Support/com.kerf.app/history.json` as a
+  `HistoryEntry` (UUID, timestamp, originalText, polishedText,
+  sceneName, appBundleID, appDisplayName). `HistoryStore` caps at
+  500 entries with newest-first LRU eviction and `OSAllocatedUnfairLock`
+  for concurrent safety; atomic writes survive mid-write crashes.
+  A new "历史" tab in Settings (sidebar icon `clock.arrow.circlepath`)
+  shows a master-detail layout: chronological list on the left, full
+  original/polished panes on the right with one-click copy + delete +
+  clear-all-with-confirmation. `Coordinator.Event.completed` was
+  extended to carry the texts + app context so AppDelegate can
+  forward into `AppPreferences.appendHistory(...)`.
 - **Sparkle auto-update (2.9.2)** — Sparkle.framework is embedded into
   `Kerf.app/Contents/Frameworks/` by `build-and-sign.sh`. EdDSA key
   pair generated once via `bin/generate_keys` (private key in Keychain
@@ -185,7 +197,7 @@ Initial commit. End-to-end macOS AI text polish loop.
   Settings respects system theme.
 
 ### Not in 0.1.0
-- History pane / undo affordance
+- History pane _(added in Unreleased)_
 - Per-app placeholder UI _(added in Unreleased)_
 - `{num}` wildcard in CorrectionEngine _(added in Unreleased)_
 - Menu bar pause toggle _(added in Unreleased)_

@@ -200,9 +200,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .idle:
                 removeEscCancelMonitor()
             }
-        case .completed(let result, let chars, let scene):
+        case .completed(let result, let chars, let scene, let originalText, let polishedText, let appBundleID, let appDisplayName):
             log.info("[done] scene=\(scene, privacy: .public) chars=\(chars, privacy: .public) result=\(String(describing: result), privacy: .public)")
             terminal("[done] scene=\(scene) chars=\(chars) result=\(result)")
+
+            // Persist to history regardless of write outcome — even when
+            // `copiedFallback` / `blockedBySecureInput` keeps the polished
+            // text in the clipboard rather than injecting, users still
+            // benefit from being able to recover it from history later.
+            prefs.appendHistory(
+                originalText: originalText,
+                polishedText: polishedText,
+                sceneName: scene,
+                appBundleID: appBundleID,
+                appDisplayName: appDisplayName
+            )
+
             switch result {
             case .inserted:
                 ToastNotification.shared.show(

@@ -25,10 +25,22 @@ public final class Coordinator {
         case scenePicked(Scene)
     }
 
-    /// Emitted out for UI surfacing (toast, menu bar spinner, logs).
+    /// Emitted out for UI surfacing (toast, menu bar spinner, logs) and
+    /// for the history ledger. `originalText` is what `TextReader` saw,
+    /// before any correction-engine substitution; `polishedText` is the
+    /// LLM output **after** correction. Both are needed because the
+    /// history pane diffs them and offers "copy original / copy polished".
     public enum Event: Sendable {
         case stateChanged(State)
-        case completed(result: TextWriter.Result, characters: Int, scene: String)
+        case completed(
+            result: TextWriter.Result,
+            characters: Int,
+            scene: String,
+            originalText: String,
+            polishedText: String,
+            appBundleID: String,
+            appDisplayName: String
+        )
         case failed(reason: String)
     }
 
@@ -262,7 +274,15 @@ public final class Coordinator {
         // 3) Write
         transition(.writing)
         let writeResult = await writer.write(corrected, mode: writeMode)
-        emit(.completed(result: writeResult, characters: corrected.count, scene: scene.name))
+        emit(.completed(
+            result: writeResult,
+            characters: corrected.count,
+            scene: scene.name,
+            originalText: text,
+            polishedText: corrected,
+            appBundleID: appCtx?.bundleID ?? "",
+            appDisplayName: appCtx?.displayName ?? ""
+        ))
     }
 
     private func transition(_ newState: State) {

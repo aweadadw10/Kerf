@@ -35,16 +35,28 @@ public final class AppPreferences: ObservableObject {
     /// trigger a confirmation dialog before consuming tokens.
     @Published public var confirmTextLength: Int
 
+    /// Persisted ledger of completed polishes (newest first). Loaded from
+    /// `HistoryStore` on init; mutations flow through `appendHistory(...)`
+    /// / `deleteHistoryEntry(id:)` / `clearHistory()` so the in-memory and
+    /// on-disk views stay in sync.
+    @Published public private(set) var history: [HistoryEntry]
+
     public static let defaultSystemPromptFallback =
         "你是一个帮助用户改写、润色文本的助手。只输出改写后的文本，不要添加任何前缀、解释或包装。"
 
     private let prefs: PreferencesStore
     private let keychain: KeychainStore
+    private let historyStore: HistoryStore
     private var saveCancellables: Set<AnyCancellable> = []
 
-    public init(prefs: PreferencesStore = .shared, keychain: KeychainStore = .shared) {
+    public init(
+        prefs: PreferencesStore = .shared,
+        keychain: KeychainStore = .shared,
+        historyStore: HistoryStore = .shared
+    ) {
         self.prefs = prefs
         self.keychain = keychain
+        self.historyStore = historyStore
 
         let loadedScenes = prefs.get([Scene].self, forKey: PreferencesStore.Keys.scenes) ?? Scene.defaults
         self.provider = prefs.get(ProviderConfig.self, forKey: PreferencesStore.Keys.providerConfig) ?? ProviderConfig()
@@ -56,10 +68,42 @@ public final class AppPreferences: ObservableObject {
         self.maxTextLength = prefs.int(forKey: PreferencesStore.Keys.maxTextLength, default: 4000)
         self.confirmTextLength = prefs.int(forKey: PreferencesStore.Keys.confirmTextLength, default: 1000)
         self.apiKey = ""
+        self.history = historyStore.all()
 
         loadAPIKey()
         Self.publishPlaceholders(from: self.appRules)
         installAutoSave()
+    }
+
+    // MARK: - History
+
+    /// Append a fresh entry. Trims to `HistoryStore.maxEntries` automatically.
+    public func appendHistory(
+        originalText: String,
+        polishedText: String,
+        sceneName: String,
+        appBundleID: String,
+        appDisplayName: String
+    ) {
+        let entry = HistoryEntry(
+            originalText: originalText,
+            polishedText: polishedText,
+            sceneName: sceneName,
+            appBundleID: appBundleID,
+            appDisplayName: appDisplayName
+        )
+        historyStore.append(entry)
+        history = historyStore.all()
+    }
+
+    public func deleteHistoryEntry(id: UUID) {
+        historyStore.remove(id: id)
+        history = historyStore.all()
+    }
+
+    public func clearHistory() {
+        historyStore.clearAll()
+        history = []
     }
 
     /// Compose `[bundleID: Set<placeholder>]` from the current rule list and

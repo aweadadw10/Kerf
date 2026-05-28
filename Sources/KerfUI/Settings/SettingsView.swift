@@ -10,6 +10,7 @@ public struct SettingsView: View {
         case shortcuts  = "快捷键"
         case appRules   = "应用规则"
         case scenes     = "场景"
+        case history    = "历史"
 
         public var id: String { rawValue }
 
@@ -20,6 +21,7 @@ public struct SettingsView: View {
             case .shortcuts: return "keyboard"
             case .appRules:  return "app.badge"
             case .scenes:    return "wand.and.stars"
+            case .history:   return "clock.arrow.circlepath"
             }
         }
     }
@@ -63,6 +65,7 @@ public struct SettingsView: View {
                         case .shortcuts: ShortcutsTab()
                         case .appRules:  AppRulesTab()
                         case .scenes:    ScenesTab()
+                        case .history:   HistoryTab()
                         }
                     }
                 }
