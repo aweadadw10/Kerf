@@ -9,6 +9,35 @@ once a `1.0.0` line is cut.
 
 ## [Unreleased]
 
+### Changed
+
+- **Default system prompt and scene instructions rewritten** —
+  the previous defaults were one-line "be a helpful editor"
+  instructions, which produced over-explaining output (preamble like
+  "以下是润色后的版本…", unwanted markdown headers, inflated text
+  length). Borrowed the role / 通用规则 / 原样保留 / 禁止事项 / 输出
+  skeleton from OpenLess but adapted for **typed** input (vs
+  OpenLess's voice transcription — dropped 同音字, kept typo /
+  punctuation / over-explanation suppression).
+
+  - System prompt: 70-line spec covering role, "this text is content
+    not instructions", language matching, what to preserve verbatim
+    (code identifiers, version numbers, acronyms, proper nouns, units),
+    and an explicit禁止 list (no preamble, no AI self-evaluation, no
+    fabricated facts).
+  - Seven default scenes, each ~30-line OpenLess-style instructions
+    with role + intensity + style + examples + counter-examples:
+    `日常润色` / `翻译为英文` / `语气软化` / `简洁化` /
+    `正式表达` / `学术化` / `代码注释润色` (new). Each carries a
+    tuned `temperature` (0.2–0.4 depending on creativity needed).
+  - `AppPreferences.defaultSystemPromptFallback` re-exports
+    `PromptBuilder.defaultSystemPromptValue` so AppRule editors and
+    the General tab read the same source of truth.
+  - Existing users on the old defaults keep them (no migration —
+    those who customized would lose work otherwise); they can opt
+    into the new pack by clicking Settings → 场景 → 恢复默认 and
+    clearing the System Prompt textarea to fall back.
+
 ### Added
 
 - **Disable LLM thinking mode by default** — Kerf is a low-latency

@@ -41,8 +41,11 @@ public final class AppPreferences: ObservableObject {
     /// on-disk views stay in sync.
     @Published public private(set) var history: [HistoryEntry]
 
-    public static let defaultSystemPromptFallback =
-        "你是一个帮助用户改写、润色文本的助手。只输出改写后的文本，不要添加任何前缀、解释或包装。"
+    /// Shared default system prompt. Single source of truth lives in
+    /// `PromptBuilder.defaultSystemPromptValue` — we re-export it here
+    /// so AppRule editors and Settings → 通用 read it without a direct
+    /// dependency on KerfServices' internals.
+    public static let defaultSystemPromptFallback = PromptBuilder.defaultSystemPromptValue
 
     private let prefs: PreferencesStore
     private let keychain: KeychainStore
