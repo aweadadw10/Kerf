@@ -4,6 +4,7 @@ import KerfCore
 import KerfData
 import KerfServices
 import KerfUI
+import KeyboardShortcuts
 import os.log
 
 /// Lifecycle owner. Hides the Dock icon at runtime (LSUIElement in Info.plist
@@ -275,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.terminal("[pause] ⌃⌥⇧K ignored (Kerf paused)")
                         return
                     }
+                    if self.looksSynthetic(label: "⌃⌥⇧K", name: .silentOptimize) { return }
                     if self.suppressedByDebounce(label: "⌃⌥⇧K") { return }
                     self.logHotkeyFire(label: "⌃⌥⇧K")
                     // Capture context immediately, before any potential UI flips.
@@ -294,6 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.terminal("[pause] ⌃⌥⇧J ignored (Kerf paused)")
                         return
                     }
+                    if self.looksSynthetic(label: "⌃⌥⇧J", name: .scenePanel) { return }
                     if self.suppressedByDebounce(label: "⌃⌥⇧J") { return }
                     self.logHotkeyFire(label: "⌃⌥⇧J")
                     self.handleScenePanelHotkey()
@@ -303,6 +306,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log.info("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J")
         terminal("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J")
         terminal("Kerf is ready — focus any text field and press ⌃⌥⇧K. Ctrl-C in this terminal to quit.")
+    }
+
+    /// Reject Carbon hotkey fires that don't have the live modifier
+    /// state to back them up. **This is the real fix for the
+    /// IME-injection bug.**
+    ///
+    /// Symptom we caught in the wild: the user pressed ⇧⌘ + Space
+    /// (their IME's switch shortcut). Carbon's `RegisterEventHotKey`
+    /// fired our `silentOptimize` binding (carbonModifiers=6656 = ⌃⌥⇧,
+    /// carbonKeyCode=40 = K), but `NSEvent.modifierFlags` at the
+    /// moment of fire showed only `[.shift, .command]`. That mismatch
+    /// is the IME's background helper emitting a synthetic ⌃⌥⇧K event
+    /// the user never actually typed.
+    ///
+    /// Logic: read the actually-bound modifier set via
+    /// `KeyboardShortcuts.getShortcut(for:)` (so a user who's rebound
+    /// to e.g. ⌃F12 still works), check that every bound modifier is
+    /// also held in `NSEvent.modifierFlags`. If even one is missing,
+    /// the fire is synthetic and we drop it. Extra live modifiers
+    /// (like the IME's ⇧⌘ still being held) are fine — we only check
+    /// that the expected ones are physically pressed.
+    ///
+    /// Drop bias is safe: false negatives (rejecting a real keypress)
+    /// just means the user retries; false positives (accepting a
+    /// synthetic event) trigger an unwanted polish, which is much
+    /// worse UX.
+    private func looksSynthetic(label: String, name: KeyboardShortcuts.Name) -> Bool {
+        guard let shortcut = KeyboardShortcuts.getShortcut(for: name) else {
+            // No binding registered (user cleared it). Can't enforce
+            // anything; let it through.
+            return false
+        }
+        let expected = shortcut.modifiers
+            .intersection(.deviceIndependentFlagsMask)
+            .subtracting(.capsLock)
+        let live = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+        // Every expected modifier must currently be held by the user.
+        if expected.isSubset(of: live) { return false }
+
+        let missing = expected.subtracting(live)
+        log.warning("[hk] \(label, privacy: .public) rejected as synthetic — expected modifiers \(self.describe(expected), privacy: .public) but live state was \(self.describe(live), privacy: .public) (missing \(self.describe(missing), privacy: .public))")
+        terminal("[hk] \(label) rejected as synthetic — bound modifiers \(describe(expected)) not physically held (live=\(describe(live)), missing=\(describe(missing))). Likely an IME or keyboard remapper injecting events.")
+        return true
+    }
+
+    /// Stringify modifier flags for log output. Inline-friendly: shows
+    /// the symbolic key names (`.control`, `.option`, etc.) in a
+    /// consistent order so log diffs are easy to read.
+    private func describe(_ flags: NSEvent.ModifierFlags) -> String {
+        var parts: [String] = []
+        if flags.contains(.control)  { parts.append(".control") }
+        if flags.contains(.option)   { parts.append(".option")  }
+        if flags.contains(.shift)    { parts.append(".shift")   }
+        if flags.contains(.command)  { parts.append(".command") }
+        if flags.contains(.capsLock) { parts.append(".capsLock") }
+        if flags.contains(.function) { parts.append(".function") }
+        return parts.isEmpty ? "[<none>]" : "[\(parts.joined(separator: ", "))]"
     }
 
     /// Drop fires that arrive within `hotkeyDebounceInterval` of the
@@ -331,15 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// component). Cheap call; no AX, no permissions needed.
     private func logHotkeyFire(label: String) {
         let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        var parts: [String] = []
-        if flags.contains(.control) { parts.append(".control") }
-        if flags.contains(.option)  { parts.append(".option")  }
-        if flags.contains(.shift)   { parts.append(".shift")   }
-        if flags.contains(.command) { parts.append(".command") }
-        if flags.contains(.capsLock) { parts.append(".capsLock") }
-        if flags.contains(.function) { parts.append(".function") }
-        let modString = parts.isEmpty ? "[<none>]" : "[\(parts.joined(separator: ", "))]"
-        let line = "[hk] \(label) fired — live modifiers=\(modString)"
+        let line = "[hk] \(label) fired — live modifiers=\(describe(flags))"
         log.info("\(line, privacy: .public)")
         terminal(line)
     }
