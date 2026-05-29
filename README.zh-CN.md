@@ -47,7 +47,7 @@ Sources/
 
 ```bash
 swift build                        # 编译所有模块
-swift test                         # 48 个单元测试
+swift test                         # 55 个单元测试
 swift run Kerf                     # 开发态启动（不含 .app bundle）
 ./scripts/build-and-sign.sh        # → dist/Kerf.app，ad-hoc 签名
 ./scripts/package-dmg.sh           # → dist/Kerf-<version>.dmg

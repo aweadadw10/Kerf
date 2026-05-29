@@ -47,7 +47,7 @@ Sources/
 
 ```bash
 swift build                        # compile all modules
-swift test                         # 48 unit tests
+swift test                         # 55 unit tests
 swift run Kerf                     # quick dev launch (no .app bundle)
 ./scripts/build-and-sign.sh        # → dist/Kerf.app, ad-hoc signed
 ./scripts/package-dmg.sh           # → dist/Kerf-<version>.dmg

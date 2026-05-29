@@ -9,6 +9,123 @@ once a `1.0.0` line is cut.
 
 ## [Unreleased]
 
+### Fixed
+
+- **HID-layer modifier tracker defeats spoofed-flag synthetic hotkey
+  events** — earlier session captured a `live=[.control,.option,.shift]`
+  hotkey fire 71 ms before a `live=[.function]` event from the same
+  source, proving an IME helper was calling `CGEventPost` with forged
+  modifier flags. `HardwareModifierTracker` (in `KerfCore`) installs a
+  `CGEventTap` at `kCGHIDEventTap` — synthetic events posted from
+  user-space never reach the HID tap, so the tracker's view of
+  modifier state is hardware-truth. `looksSynthetic` consults it first
+  (rejected fires log as `synthetic (HID)`); `NSEvent.modifierFlags`
+  remains as a backup for the case where the tap couldn't install
+  (no AX permission yet).
+
+- **Hotkey guard against synthetic events** (predecessor of the HID
+  fix) — reads the bound modifier set via
+  `KeyboardShortcuts.getShortcut(for:)?.modifiers` and compares to
+  `NSEvent.modifierFlags` at fire time. Drops fires where the bound
+  modifiers aren't physically held. Still useful as fallback when the
+  HID tap can't install.
+
+- **250 ms hotkey debounce + live modifier logging** — log line
+  written on every fire showing the live modifier state at that
+  instant (`[hk] ⌃⌥⇧K fired — live modifiers=[.control, .option,
+  .shift]`). Surfaces forged events for triage. Bursts arriving
+  within 250 ms of each other (impossible for a human double-tap) are
+  collapsed.
+
+- **`<USER_INPUT>` tags around the actual polish target** —
+  `PromptBuilder` wraps the real text in `<USER_INPUT>` …
+  `</USER_INPUT>` after the scene instruction. Previously the
+  separator was a bare `---` line, which let a one-character input
+  (e.g. `哦`) get "polished" to the literal example output baked into
+  the 日常润色 scene's `# 示例` block. Two new tests lock the
+  framing (`test_user_input_is_wrapped_in_user_input_tags`,
+  `test_user_input_preserved_verbatim_even_for_short_inputs`).
+
+- **Universal binary** — `swift build --arch arm64 --arch x86_64` in
+  `scripts/build-and-sign.sh`. An alpha tester on an Intel Mac saw
+  Kerf launch silently fail: launchd rejects an architecture-mismatched
+  binary without any user-visible error. Sparkle.framework was already
+  universal; the main executable now matches.
+
+- **`L10n.t(...)` no longer crashes on other people's machines** —
+  i18n round 1 added `Sources/KerfData/Resources/` but the L10n
+  façade called `NSLocalizedString(_, bundle: .module, ...)`. SwiftPM's
+  generated `Bundle.module` accessor fatalErrors when its hardcoded
+  developer build path (`/Users/<author>/code/ai/lathe/.build/...`)
+  isn't present. `L10n.bundle` now probes
+  `Bundle.main.url(forResource: "Kerf_KerfData", withExtension:
+  "bundle")` first and only falls back to `.module` in `swift run` dev
+  mode. Same pattern as `KerfResources.bundle`.
+
+- **`reasoning_effort: "low"` instead of `"minimal"`** — captured an
+  HTTP 400 from a Pydantic-validated relay rejecting `"minimal"` as
+  not in the `low | medium | high` enum (it's a GPT-5-only addition).
+  `low` is the broadly-supported minimum that still keeps reasoning
+  budget at the floor.
+
+- **Default request timeout 30 s → 60 s** — measured an OpenAI-
+  compatible relay returning at ~1 token/s for `mimo-v2-flash` (total
+  ~57 s for the full Kerf prompt). 30 s was tripping
+  `LLMError.timeout` mid-response. 60 s lets slow upstreams complete;
+  power users on direct endpoints (OpenAI / DeepSeek / Ark — typically
+  1–3 s) can lower it via Settings → 模型.
+
+- **Test-connection badge surfaces the real LLM error** — previous
+  `catch { error.localizedDescription }` returned the generic Swift
+  template "未能完成操作 (KerfServices.LLMError error N.)" for any
+  case beyond `.unauthorized` / `.rateLimited` / `.timeout`. New
+  `friendlyMessage(for: LLMError)` covers every case and splices
+  `.badResponse` / `.network` / `.decoding` detail strings into the
+  "AI 调用失败：%@" template. Badge widened to two lines + middle
+  truncation + `.help(msg)` hover tooltip for very long server
+  responses.
+
+- **AppIcon + menubar template transparency** — qlmanage's SVG→PNG
+  conversion baked in solid white backgrounds, so every pixel of
+  `kerf-menubar.png` had alpha=255. `isTemplate = true` then tinted
+  every pixel white, producing a solid white square in the menu bar
+  instead of a glyph. Dock icon had the same family of issue: the
+  Gemini logo was opaque to the edges, so macOS Sequoia/Tahoe didn't
+  apply its squircle mask and the inner artwork showed through with
+  the source PNG's gray background visible in the corners.
+  `scripts/render-icons.py` redraws both shapes directly in PIL —
+  true alpha-zero corners, dark gradient squircle for the dock, pure
+  black tapered hexagon on transparent for the menu bar template.
+
+- **Settings sidebar brand mark replaced with the new dock-icon
+  artwork** — `kerf-logo.png` was still the 4.4 MB Gemini original
+  with a light-gray background outside the inner squircle. Reuses the
+  `render-icons.py` master so KerfBrandMark, the onboarding wizard,
+  and the dock all share one visual identity. 30 KB after the swap.
+
+### Added
+
+- **Scene panel header opens Settings** — the count chip in the
+  top-right of the scene picker is now a clickable gear button. New
+  users had no obvious entry point to Settings besides the menu bar;
+  the panel is the surface most users see most often.
+
+- **LLM request/response logging** — `OpenAICompatibleClient` writes
+  to `os.Logger(subsystem: "com.kerf.app", category: "LLM")` on every
+  request: URL, model, body size, the three disable-thinking flag
+  values (or `<not sent>`), elapsed wall-clock time, response size,
+  output char count. Viewable live in Console.app or after the fact
+  with `log show --process Kerf --predicate 'subsystem ==
+  "com.kerf.app" AND category == "LLM"' --last 10m --info`. Body is
+  safe to log (API key lives in the Authorization header, not JSON).
+
+- **`scripts/probe-llm.py`** — stdlib-only Python script for
+  self-service LLM latency triage. Reads the API key from Keychain
+  (the same item Kerf uses), mirrors Kerf's request shape including
+  the disable-thinking flags, reports TTFB / total per run and
+  min/median/max over N runs. Flags: `--no-disable-thinking`,
+  `--minimal` (skip preamble), `--base-url` / `--model`.
+
 ### Changed
 
 - **Default system prompt and scene instructions rewritten** —
