@@ -33,6 +33,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// the user's bindings stay intact.
     private var paused: Bool = false
 
+    /// Hotkey debounce. A real-world user reported phantom triggers
+    /// while switching IMEs (right-Option held to cycle Sogou input).
+    /// Carbon shouldn't fire a ⌃⌥⇧K binding on just Option, but some
+    /// IMEs are known to emit synthetic key events during state
+    /// transitions; if two of those land within ~50 ms of each other
+    /// we treat them as a single fire. Defensive ms threshold —
+    /// real human double-press is ~150-250 ms apart, so 250 ms is the
+    /// upper bound for what we suppress.
+    private var lastHotkeyFire: Date = .distantPast
+    private static let hotkeyDebounceInterval: TimeInterval = 0.25
+
     /// Settings window is an AppKit-hosted SwiftUI view because SwiftUI's
     /// `Settings { ... }` scene + `showSettingsWindow:` selector doesn't work
     /// reliably in accessory-policy menu-bar apps.
@@ -264,6 +275,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.terminal("[pause] ⌃⌥⇧K ignored (Kerf paused)")
                         return
                     }
+                    if self.suppressedByDebounce(label: "⌃⌥⇧K") { return }
+                    self.logHotkeyFire(label: "⌃⌥⇧K")
                     // Capture context immediately, before any potential UI flips.
                     let ctx = AppContext.current()
                     self.logAXSnapshot(prefix: "⌃⌥⇧K")
@@ -281,6 +294,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.terminal("[pause] ⌃⌥⇧J ignored (Kerf paused)")
                         return
                     }
+                    if self.suppressedByDebounce(label: "⌃⌥⇧J") { return }
+                    self.logHotkeyFire(label: "⌃⌥⇧J")
                     self.handleScenePanelHotkey()
                 }
             }
@@ -288,6 +303,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         log.info("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J")
         terminal("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J")
         terminal("Kerf is ready — focus any text field and press ⌃⌥⇧K. Ctrl-C in this terminal to quit.")
+    }
+
+    /// Drop fires that arrive within `hotkeyDebounceInterval` of the
+    /// previous fire. Surfaces the suppression in stderr so a user
+    /// chasing phantom triggers can see them being filtered out.
+    private func suppressedByDebounce(label: String) -> Bool {
+        let now = Date()
+        let elapsed = now.timeIntervalSince(lastHotkeyFire)
+        guard elapsed < Self.hotkeyDebounceInterval else {
+            lastHotkeyFire = now
+            return false
+        }
+        let ms = Int(elapsed * 1000)
+        log.warning("[hk] \(label, privacy: .public) debounced — last fire was \(ms, privacy: .public) ms ago")
+        terminal("[hk] \(label) debounced — only \(ms) ms since last fire (threshold \(Int(Self.hotkeyDebounceInterval * 1000)) ms). If you didn't double-tap, an IME or accessibility tool is probably emitting synthetic events.")
+        return true
+    }
+
+    /// Snapshot the **live** modifier-flag state at the moment the
+    /// Carbon hotkey callback runs. If a user reports "Kerf fires when
+    /// I only press right-Option", the stderr line here will say
+    /// `modifiers=[.option]` instead of `[.control, .option, .shift]`,
+    /// proving that whatever produced the event was not a real
+    /// ⌃⌥⇧K keystroke — it was a synthetic event from an IME or a
+    /// remapper (Karabiner / BetterTouchTool / IME background
+    /// component). Cheap call; no AX, no permissions needed.
+    private func logHotkeyFire(label: String) {
+        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        var parts: [String] = []
+        if flags.contains(.control) { parts.append(".control") }
+        if flags.contains(.option)  { parts.append(".option")  }
+        if flags.contains(.shift)   { parts.append(".shift")   }
+        if flags.contains(.command) { parts.append(".command") }
+        if flags.contains(.capsLock) { parts.append(".capsLock") }
+        if flags.contains(.function) { parts.append(".function") }
+        let modString = parts.isEmpty ? "[<none>]" : "[\(parts.joined(separator: ", "))]"
+        let line = "[hk] \(label) fired — live modifiers=\(modString)"
+        log.info("\(line, privacy: .public)")
+        terminal(line)
     }
 
     private func handleScenePanelHotkey() {
