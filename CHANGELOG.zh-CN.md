@@ -8,17 +8,40 @@
 
 ## [Unreleased]
 
+### Added
+
+- **自定义指令快捷键（⌃⌥⇧L）** —— 弹出一个居中半透明输入框（和场景
+  选择器同样的双层斜面外观），输入一次性指令后确认，AI 就用这条指令
+  作为场景润色当前选中的文本。Enter 提交、Shift+Enter 换行、Esc 取消，
+  输入框支持多行。新增 `Coordinator.Trigger.customInstruction(String)`，
+  把输入的文本构造成临时 `Scene`，复用既有的 读 → 润色 → 写 流程，
+  所以字数门槛、Esc 取消、历史、toast 全都自动生效。为避免你输入完一长串
+  指令才发现根本没文本可润色，Kerf 在快捷键触发那一刻先做一次**预读取
+  闸门**（可靠的 Cmd+A+Cmd+C 路径，在 AX 快照会撒谎的 App 里也准），
+  读不到内容就先提示、不弹框。弹框期间会**激活 Kerf**，这样输入法和
+  听写（语音）输入会进到输入框、而不是原来的字段；提交 / 取消时再把
+  焦点交还给原 App。可在 设置 → 快捷键 里改键，菜单栏也会显示。新增测试
+  `test_custom_instruction_uses_typed_text_as_scene_and_polishes`。
+
 ### Fixed
 
-- **HID 层修饰键追踪击穿伪造 flags 的合成 hotkey 事件** —— 真实日志
+- **用一会儿后快捷键彻底失灵（"前几次能用、之后怎么都唤不出来"）** ——
+  合成事件 guard 里的硬件修饰键检查原本依赖一个常驻的 `CGEventTap`
+  （装在 `kCGHIDEventTap`）。macOS 会因超时 / 用户输入**禁用**这种 tap，
+  一旦被禁用，缓存的修饰键状态就冻结在 `[]`，于是之后每一次真实按键都被
+  误判为"修饰键没物理按下"而丢弃 —— 直到重启才恢复。把 tap 挪到专用线程
+  并在被禁用时重启，实测仍不够稳。最终**彻底删掉 tap**，改成在触发那一刻
+  按需查询 **`CGEventSource.flagsState(.hidSystemState)`**：没有 tap 会死、
+  没有后台 runloop、没有过期窗口，而且照样是硬件真相（session 层的合成
+  事件不影响 HID 系统状态），所以仍能击穿伪造 flags。
+  `HardwareModifierTracker` 的公开接口保持不变。
+
+- **HID 层修饰键检查击穿伪造 flags 的合成 hotkey 事件** —— 真实日志
   抓到一次 `live=[.control,.option,.shift]` 的 hotkey 触发后 71 ms
   跟着一条 `live=[.function]` 的合成事件，铁证某个 IME 后台 helper
-  在用 `CGEventPost` 注入事件并**伪造修饰键 flags**。新增
-  `HardwareModifierTracker`（KerfCore）在 `kCGHIDEventTap` 装
-  CGEventTap —— 用户态发的合成事件根本到不了 HID 层，所以这一层看到的
-  修饰键状态是硬件真相。`looksSynthetic` 先查它（拦截行打印为
-  `synthetic (HID)`），`NSEvent.modifierFlags` 仅在 tap 装不上
-  （比如还没拿到 AX 权限）时做兜底。
+  在用 `CGEventPost` 注入事件并**伪造修饰键 flags**。`looksSynthetic`
+  查询 HID 真相的修饰键状态（拦截行打印为 `synthetic (HID)`），
+  `NSEvent.modifierFlags` 作为兜底。
 
 - **基于 NSEvent 的合成事件 guard**（HID 层修法的前身）—— 通过
   `KeyboardShortcuts.getShortcut(for:)?.modifiers` 读出真实绑定的

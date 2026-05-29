@@ -65,6 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Raycast-style centered translucent panel for picking a scene.
     private let scenePanel = ScenePanelController()
 
+    /// Centered translucent input box for a free-form custom instruction.
+    private let customInstructionPanel = CustomInstructionPanelController()
+
     /// Shared with the Settings window via `@EnvironmentObject`.
     let prefs = AppPreferences()
 
@@ -313,10 +316,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.logHotkeyFire(label: "⌃⌥⇧J")
                     self.handleScenePanelHotkey()
                 }
+            },
+            onCustomInstruction: { [weak self] in
+                Task { @MainActor in
+                    guard let self else { return }
+                    if self.paused {
+                        self.terminal("[pause] ⌃⌥⇧L ignored (Kerf paused)")
+                        return
+                    }
+                    if self.looksSynthetic(label: "⌃⌥⇧L", name: .customInstruction) { return }
+                    if self.suppressedByDebounce(label: "⌃⌥⇧L") { return }
+                    self.logHotkeyFire(label: "⌃⌥⇧L")
+                    self.handleCustomInstructionHotkey()
+                }
             }
         )
-        log.info("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J")
-        terminal("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J")
+        log.info("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J, customInstruction=⌃⌥⇧L")
+        terminal("[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J, customInstruction=⌃⌥⇧L")
         terminal("Kerf is ready — focus any text field and press ⌃⌥⇧K. Ctrl-C in this terminal to quit.")
     }
 
@@ -467,6 +483,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ) ?? false
                 if !accepted {
                     ToastNotification.shared.show("Kerf 正忙，请稍候", kind: .warning, duration: 1.5)
+                }
+            }
+        }
+    }
+
+    /// Custom-instruction flow (⌃⌥⇧L). Unlike the scene panel, we read the
+    /// user's text **before** showing the input box so we can prompt up front
+    /// when there's nothing to polish — rather than letting the user type a
+    /// whole instruction and only then discovering the field was empty
+    /// (per the chosen empty-text behavior). The pre-read uses the real
+    /// `TextReader` path (Cmd+A+Cmd+C with sentinel), which is reliable even
+    /// in apps whose AX snapshot lies (WeChat, VSCode, Claude desktop).
+    ///
+    /// The captured text is then **discarded**: on submit the Coordinator
+    /// re-reads fresh inside its atomic read → polish → write flow (exactly
+    /// like the scene panel), so the write stays robust against the panel's
+    /// focus bounce and selection state is re-established at write time.
+    private func handleCustomInstructionHotkey() {
+        // Re-entrancy: dropping is safer than queueing on stale context.
+        if let state = coordinator?.state, state != .idle {
+            terminal("[hk] ⌃⌥⇧L dropped — Kerf is still busy")
+            ToastNotification.shared.show("Kerf 正忙，请稍候", kind: .warning, duration: 1.5)
+            return
+        }
+
+        // AX preflight: without it the read path returns empty and the prompt
+        // would be misleading. Route to the System-Settings deeplink instead.
+        guard AccessibilityPermission.current() == .granted else {
+            terminal("[hk] ⌃⌥⇧L blocked — Accessibility not granted")
+            ToastNotification.shared.show(Coordinator.axDeniedReason, kind: .error, duration: 10)
+            AccessibilityPermission.openSystemSettings()
+            return
+        }
+
+        let ctx = AppContext.current()
+        let ctxLabel = ctx.map { "\($0.displayName) (\($0.bundleID))" } ?? "<no frontmost app>"
+        log.info("[customInstruction] fired — front=\(ctxLabel, privacy: .public)")
+        terminal("[customInstruction] fired — front=\(ctxLabel)")
+        logAXSnapshot(prefix: "⌃⌥⇧L")
+
+        // Pre-read gate. Runs while the user's app is still frontmost (panel
+        // not yet shown), so it targets the right field.
+        Task { @MainActor in
+            switch await TextReader().read() {
+            case .empty:
+                self.terminal("[customInstruction] pre-read empty — prompting user to select text first")
+                ToastNotification.shared.show(L10n.t("coord.fail.empty_read"), kind: .warning, duration: 3)
+                return
+            case .blocked(let reason):
+                self.terminal("[customInstruction] pre-read blocked — \(reason)")
+                ToastNotification.shared.show(reason, kind: .warning, duration: 3.5)
+                return
+            case .selection, .fullValue:
+                break  // there's real content — open the input box
+            }
+
+            self.customInstructionPanel.show { [weak self] submission in
+                Task { @MainActor in
+                    guard let self else { return }
+                    let resolvedCtx = submission.context
+                    let target = resolvedCtx.map { "\($0.displayName)" } ?? "<unknown>"
+                    self.terminal("[customInstruction] submit instruction=\"\(submission.instruction)\" target=\(target)")
+                    let accepted = self.coordinator?.handle(
+                        .customInstruction(submission.instruction),
+                        capturedContext: resolvedCtx
+                    ) ?? false
+                    if !accepted {
+                        ToastNotification.shared.show("Kerf 正忙，请稍候", kind: .warning, duration: 1.5)
+                    }
                 }
             }
         }

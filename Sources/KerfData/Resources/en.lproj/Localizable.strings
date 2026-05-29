@@ -5,9 +5,10 @@
 /* ──────────────────────────────────────────────────────────
    Menu bar
    ────────────────────────────────────────────────────────── */
-"menu.shortcut.silentOptimize" = "Silent Polish";
-"menu.shortcut.scenePanel"     = "Scene Picker";
-"menu.shortcut.unbound"        = "unbound";
+"menu.shortcut.silentOptimize"    = "Silent Polish";
+"menu.shortcut.scenePanel"        = "Scene Picker";
+"menu.shortcut.customInstruction" = "Custom Instruction";
+"menu.shortcut.unbound"           = "unbound";
 "menu.preferences"             = "Preferences…";
 "menu.pause"                   = "Pause Kerf";
 "menu.resume"                  = "Resume Kerf";
@@ -33,7 +34,7 @@
 "onboarding.welcome.title"    = "Welcome to Kerf";
 "onboarding.welcome.subtitle" = "Native macOS AI text polisher";
 "onboarding.welcome.body"     = "Type into any text field, press a global hotkey, and Kerf reads your text, polishes it through the scene you pick, and writes it back in place. Local-first, works with any OpenAI-compatible service.";
-"onboarding.welcome.bullet1"  = "Default hotkeys ⌃⌥⇧K silent polish · ⌃⌥⇧J pick a scene";
+"onboarding.welcome.bullet1"  = "Defaults ⌃⌥⇧K silent polish · ⌃⌥⇧J pick a scene · ⌃⌥⇧L custom instruction";
 "onboarding.welcome.bullet2"  = "API key lives in the Keychain — never on disk";
 "onboarding.welcome.bullet3"  = "Pure menu-bar app, no Dock tile";
 
@@ -108,6 +109,15 @@
 "scenePanel.hint.close"    = "close";
 
 /* ──────────────────────────────────────────────────────────
+   Custom-instruction panel
+   ────────────────────────────────────────────────────────── */
+"custom.scene.name"          = "Custom Instruction";
+"customPanel.title"          = "Custom";
+"customPanel.placeholder"    = "Type a custom instruction, e.g. translate to English, make it more formal…";
+"customPanel.hint.submit"    = "submit";
+"customPanel.hint.newline"   = "newline";
+
+/* ──────────────────────────────────────────────────────────
    Settings → General tab
    ────────────────────────────────────────────────────────── */
 "general.section.defaultPrompt" = "Default Prompt";
@@ -147,6 +157,7 @@
 "shortcuts.section.title"   = "Global Shortcuts";
 "shortcuts.silent.subtitle" = "Read the focused field, polish with the default scene, write back.";
 "shortcuts.scene.subtitle"  = "Open the scene picker; polish with whichever scene you select.";
+"shortcuts.custom.subtitle" = "Open an input box; type a custom instruction and press Return to polish.";
 "shortcuts.footnote.howto"  = "Click the right-hand box to record; Esc cancels; Delete clears the binding so you can re-record.";
 "shortcuts.footnote.tip"    = "Changes take effect immediately. ⌃⌥⇧ combinations are recommended to avoid conflicts with system / app shortcuts.";
 "shortcuts.recorder.placeholder" = "Click to record";

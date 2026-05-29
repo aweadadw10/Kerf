@@ -8,7 +8,7 @@ A native macOS menu-bar app that polishes text in any input field through your c
 
 ## Highlights
 
-- **Two hotkeys**: ⌃⌥⇧K to silently polish with the default scene, ⌃⌥⇧J to pick a scene from a centered translucent panel.
+- **Three hotkeys**: ⌃⌥⇧K to silently polish with the default scene, ⌃⌥⇧J to pick a scene from a centered translucent panel, ⌃⌥⇧L to type a one-off custom instruction.
 - **Any OpenAI-compatible provider**: OpenAI, DeepSeek, Anthropic via a compatible proxy, Ark / 火山方舟, One-API / NewAPI / OpenRouter, Ollama, LM Studio — all by tweaking Base URL + Model.
 - **Per-app rules**: Each app can carry its own System Prompt and per-app placeholder strings (e.g. Claude desktop's "Type / for commands").
 - **Polish history**: Every completed polish persists to disk; recover or copy any result later from Settings → History.
@@ -116,8 +116,9 @@ swift run Kerf
 2. Open any text input — Notes, Mail, Safari, VS Code, Cursor, Claude desktop, WeChat, Lark, etc.
 3. Press **⌃⌥⇧K** to silently polish the current text.
 4. Press **⌃⌥⇧J** to open the scene picker (centered translucent panel). Navigate with ↑↓ + Enter, or type `1`–`9` for a direct pick.
-5. While polishing, press **Esc** to cancel.
-6. Review past polishes in Settings → History.
+5. Press **⌃⌥⇧L** to open the custom-instruction box, type a one-off instruction (e.g. "translate to English", "make it more formal"), and press Return to polish — Shift+Return inserts a newline, Esc cancels. If nothing is selected/focused, Kerf prompts before opening the box.
+6. While polishing, press **Esc** to cancel.
+7. Review past polishes in Settings → History.
 
 ### Read & write tiers
 
@@ -134,7 +135,7 @@ swift run Kerf
 
 ```
 [provider] baseURL=https://api.openai.com/v1 model=gpt-4o-mini
-[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J
+[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J, customInstruction=⌃⌥⇧L
 [ax] Accessibility granted ✓
 [state] → reading
 [state] → polishing

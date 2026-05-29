@@ -8,7 +8,7 @@ macOS 原生菜单栏应用，让你在任意输入框里按一下全局快捷�
 
 ## 主要特性
 
-- **两个快捷键**：⌃⌥⇧K 用默认场景静默润色；⌃⌥⇧J 弹场景选择面板。
+- **三个快捷键**：⌃⌥⇧K 用默认场景静默润色；⌃⌥⇧J 弹场景选择面板；⌃⌥⇧L 弹输入框，输入一次性自定义指令。
 - **任意 OpenAI 兼容服务**：OpenAI、DeepSeek、Anthropic 兼容代理、Ark / 火山方舟、One-API / NewAPI / OpenRouter / 各类中转、Ollama、LM Studio —— 改 Base URL + Model 即可。
 - **按 App 配规则**：每个 App 可以有自己的 System Prompt 和"占位文字"列表（比如 Claude 桌面的 "Type / for commands"）。
 - **润色历史**：每次成功的润色都会落盘，可以从「设置 → 历史」里再次查看或复制。
@@ -122,8 +122,9 @@ swift run Kerf
 2. 在任意输入框里写字 —— 备忘录、邮件、Safari、VS Code、Cursor、Claude 桌面、微信、飞书等
 3. 按 **⌃⌥⇧K** 静默润色当前文本
 4. 按 **⌃⌥⇧J** 弹场景选择面板。↑↓ + Enter 选择，或直接按 `1`–`9` 数字键
-5. 润色过程中按 **Esc** 取消
-6. 在 Settings → 历史 里查看过往润色
+5. 按 **⌃⌥⇧L** 弹自定义指令输入框，输入一次性指令（如"翻译为英文""调整为正式语气"），Enter 提交润色 —— Shift+Enter 换行，Esc 取消。若当前没选中/读不到文本，会先提示再决定是否弹框
+6. 润色过程中按 **Esc** 取消
+7. 在 Settings → 历史 里查看过往润色
 
 ### 读 / 写 tier
 
@@ -140,7 +141,7 @@ swift run Kerf
 
 ```
 [provider] baseURL=https://api.openai.com/v1 model=gpt-4o-mini
-[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J
+[hotkey] Listening: silentOptimize=⌃⌥⇧K, scenePanel=⌃⌥⇧J, customInstruction=⌃⌥⇧L
 [ax] Accessibility granted ✓
 [state] → reading
 [state] → polishing

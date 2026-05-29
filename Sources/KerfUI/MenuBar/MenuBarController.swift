@@ -26,6 +26,7 @@ public final class MenuBarController: NSObject {
     /// reads as "click this item to run", not "informational").
     private var silentOptimizeShortcutItem: NSMenuItem?
     private var scenePanelShortcutItem: NSMenuItem?
+    private var customInstructionShortcutItem: NSMenuItem?
     private var shortcutObserver: NSObjectProtocol?
     // We don't bother removing the observer on deinit — MenuBarController
     // is owned by AppDelegate for the app's whole lifetime, and the
@@ -74,6 +75,11 @@ public final class MenuBarController: NSObject {
         sceneRow.isEnabled = false
         menu.addItem(sceneRow)
         self.scenePanelShortcutItem = sceneRow
+
+        let customRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        customRow.isEnabled = false
+        menu.addItem(customRow)
+        self.customInstructionShortcutItem = customRow
 
         refreshShortcutLabels()
         installShortcutChangeObserver()
@@ -144,6 +150,10 @@ public final class MenuBarController: NSObject {
         scenePanelShortcutItem?.title = formatShortcutRow(
             label: L10n.t("menu.shortcut.scenePanel"),
             name: .scenePanel
+        )
+        customInstructionShortcutItem?.title = formatShortcutRow(
+            label: L10n.t("menu.shortcut.customInstruction"),
+            name: .customInstruction
         )
     }
 

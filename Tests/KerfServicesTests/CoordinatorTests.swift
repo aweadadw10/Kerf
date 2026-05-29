@@ -27,6 +27,21 @@ final class CoordinatorTests: XCTestCase {
         func complete(messages: [LLMMessage], temperature: Double) async throws -> String { throw error }
     }
 
+    /// Records the last message payload so tests can assert what reached the LLM.
+    final class CapturingProvider: LLMProvider, @unchecked Sendable {
+        let response: String
+        private let lock = NSLock()
+        private var captured: [LLMMessage] = []
+        init(response: String) { self.response = response }
+        func complete(messages: [LLMMessage], temperature: Double) async throws -> String {
+            lock.lock(); captured = messages; lock.unlock()
+            return response
+        }
+        var lastMessages: [LLMMessage] {
+            lock.lock(); defer { lock.unlock() }; return captured
+        }
+    }
+
     // MARK: - Tests
 
     func test_empty_read_emits_failed_event() async {
@@ -151,6 +166,30 @@ final class CoordinatorTests: XCTestCase {
         }
         _ = await collectEvents(coord) { coord.handle(.optimize) }
         XCTAssertFalse(confirmCalled.get(), "confirm should NOT be called below the threshold")
+    }
+
+    func test_custom_instruction_uses_typed_text_as_scene_and_polishes() async {
+        let provider = CapturingProvider(response: "polished")
+        let coord = Coordinator(
+            configuration: .init(provider: provider),
+            reader: StubReader(result: .selection("待润色的原文")),
+            isAXGranted: { true }
+        )
+        let instruction = "翻译为正式英文"
+        let events = await collectEvents(coord) {
+            coord.handle(.customInstruction(instruction))
+        }
+
+        // The typed instruction is sent to the LLM as the user-role message.
+        let userMessage = provider.lastMessages.first(where: { $0.role == .user })?.content
+        XCTAssertNotNil(userMessage)
+        XCTAssertTrue(userMessage?.contains(instruction) ?? false, "got: \(userMessage ?? "<nil>")")
+
+        // The completed event labels the polish with the ephemeral scene name.
+        let completedScene: String? = events.lazy.compactMap {
+            if case .completed(_, _, let scene, _, _, _, _) = $0 { return scene }; return nil
+        }.first
+        XCTAssertEqual(completedScene, L10n.t("custom.scene.name"))
     }
 
     func test_reentrant_trigger_is_dropped_while_in_flight() async {

@@ -9,19 +9,50 @@ once a `1.0.0` line is cut.
 
 ## [Unreleased]
 
+### Added
+
+- **Custom-instruction hotkey (⌃⌥⇧L)** — opens a centered translucent
+  input box (same double-bezel look as the scene picker) where you type
+  a one-off instruction; on confirm the AI polishes the current
+  selection using that instruction as the scene. Enter submits,
+  Shift+Enter inserts a newline, Esc cancels; the editor multi-lines.
+  New `Coordinator.Trigger.customInstruction(String)` builds an
+  ephemeral `Scene` from the typed text and rides the existing
+  read → polish → write pipeline, so length gates, Esc-cancel, history,
+  and toasts all apply. To avoid making you type an instruction only to
+  discover the field was empty, Kerf does a **pre-read gate** at
+  hotkey-fire time (the reliable Cmd+A+Cmd+C path, which works even in
+  apps whose AX snapshot lies) and prompts up front when there's nothing
+  to polish. The box **activates Kerf** while open so input-method and
+  Dictation (voice) input route into the editor rather than the original
+  field; the previous app is reactivated on submit/cancel. Rebindable in
+  Settings → Shortcuts; shown in the menu bar. New test
+  `test_custom_instruction_uses_typed_text_as_scene_and_polishes`.
+
 ### Fixed
 
-- **HID-layer modifier tracker defeats spoofed-flag synthetic hotkey
-  events** — earlier session captured a `live=[.control,.option,.shift]`
+- **Hotkey stopped firing after a while ("works the first few times,
+  then never")** — the synthetic-event guard's hardware-modifier check
+  was backed by an always-on `CGEventTap` at `kCGHIDEventTap`. macOS
+  disables such taps (timeout / user-input) and the cached modifier
+  state then froze at `[]`, so every real keypress afterwards was
+  mis-classified as "modifiers not physically held" and dropped —
+  permanently, until relaunch. Moving the tap to a dedicated thread and
+  re-enabling on disable was not enough in practice. Replaced the tap
+  entirely with an **on-demand `CGEventSource.flagsState(.hidSystemState)`
+  query** at fire time: no tap to die, no background runloop, no
+  staleness window, and it still reflects hardware-truth (synthetic
+  session-level events don't alter the HID system state), so it keeps
+  defeating spoofed-flag forgeries. `HardwareModifierTracker`'s public
+  surface is unchanged.
+
+- **HID-layer modifier check defeats spoofed-flag synthetic hotkey
+  events** — an earlier session captured a `live=[.control,.option,.shift]`
   hotkey fire 71 ms before a `live=[.function]` event from the same
   source, proving an IME helper was calling `CGEventPost` with forged
-  modifier flags. `HardwareModifierTracker` (in `KerfCore`) installs a
-  `CGEventTap` at `kCGHIDEventTap` — synthetic events posted from
-  user-space never reach the HID tap, so the tracker's view of
-  modifier state is hardware-truth. `looksSynthetic` consults it first
+  modifier flags. `looksSynthetic` consults the HID-truth modifier state
   (rejected fires log as `synthetic (HID)`); `NSEvent.modifierFlags`
-  remains as a backup for the case where the tap couldn't install
-  (no AX permission yet).
+  remains as a backup.
 
 - **Hotkey guard against synthetic events** (predecessor of the HID
   fix) — reads the bound modifier set via

@@ -23,6 +23,12 @@ public final class Coordinator {
     public enum Trigger: Sendable {
         case optimize
         case scenePicked(Scene)
+
+        /// Free-form instruction the user typed into the custom-instruction
+        /// panel (⌃⌥⇧L). Turned into an ephemeral `Scene` at flow time so it
+        /// rides the exact same read → polish → write pipeline as a saved
+        /// scene; the system prompt still supplies all the guardrails.
+        case customInstruction(String)
     }
 
     /// Emitted out for UI surfacing (toast, menu bar spinner, logs) and
@@ -225,6 +231,10 @@ public final class Coordinator {
         switch trigger {
         case .optimize:           scene = config.defaultScene
         case .scenePicked(let s): scene = s
+        case .customInstruction(let instruction):
+            // Ephemeral scene — name shows in the toast / history label;
+            // temperature stays nil so the provider's default applies.
+            scene = Scene(name: L10n.t("custom.scene.name"), instruction: instruction)
         }
 
         let messages: [LLMMessage]

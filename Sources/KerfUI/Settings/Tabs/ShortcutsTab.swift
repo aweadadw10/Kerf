@@ -20,6 +20,12 @@ public struct ShortcutsTab: View {
                     subtitle: L10n.t("shortcuts.scene.subtitle"),
                     name: .scenePanel
                 )
+                SectionDivider()
+                KerfShortcutRow(
+                    title: L10n.t("menu.shortcut.customInstruction"),
+                    subtitle: L10n.t("shortcuts.custom.subtitle"),
+                    name: .customInstruction
+                )
             }
 
             VStack(alignment: .leading, spacing: 6) {

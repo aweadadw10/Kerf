@@ -5,9 +5,10 @@
 /* ──────────────────────────────────────────────────────────
    Menu bar
    ────────────────────────────────────────────────────────── */
-"menu.shortcut.silentOptimize" = "静默优化";
-"menu.shortcut.scenePanel"     = "场景面板";
-"menu.shortcut.unbound"        = "未绑定";
+"menu.shortcut.silentOptimize"    = "静默优化";
+"menu.shortcut.scenePanel"        = "场景面板";
+"menu.shortcut.customInstruction" = "自定义指令";
+"menu.shortcut.unbound"           = "未绑定";
 "menu.preferences"             = "偏好设置…";
 "menu.pause"                   = "暂停 Kerf";
 "menu.resume"                  = "恢复 Kerf";
@@ -33,7 +34,7 @@
 "onboarding.welcome.title"    = "欢迎使用 Kerf";
 "onboarding.welcome.subtitle" = "macOS 原生 AI 文本润色工具";
 "onboarding.welcome.body"     = "在任意输入框打完字，按下全局快捷键，Kerf 会读取当前文本，按你选的场景润色，再一次性替换回原位置。完全本地控制，支持任意 OpenAI 兼容服务。";
-"onboarding.welcome.bullet1"  = "默认快捷键 ⌃⌥⇧K 静默润色 · ⌃⌥⇧J 选场景";
+"onboarding.welcome.bullet1"  = "默认 ⌃⌥⇧K 静默润色 · ⌃⌥⇧J 选场景 · ⌃⌥⇧L 自定义指令";
 "onboarding.welcome.bullet2"  = "API Key 走 Keychain，永不写盘";
 "onboarding.welcome.bullet3"  = "纯菜单栏应用，不占 Dock";
 
@@ -108,6 +109,15 @@
 "scenePanel.hint.close"    = "关闭";
 
 /* ──────────────────────────────────────────────────────────
+   Custom-instruction panel
+   ────────────────────────────────────────────────────────── */
+"custom.scene.name"          = "自定义指令";
+"customPanel.title"          = "自定义指令";
+"customPanel.placeholder"    = "输入自定义指令，例如：翻译为英文、调整为正式语气…";
+"customPanel.hint.submit"    = "提交";
+"customPanel.hint.newline"   = "换行";
+
+/* ──────────────────────────────────────────────────────────
    Settings → General tab
    ────────────────────────────────────────────────────────── */
 "general.section.defaultPrompt" = "默认提示词";
@@ -147,6 +157,7 @@
 "shortcuts.section.title"   = "全局快捷键";
 "shortcuts.silent.subtitle" = "读取当前输入框，用默认场景润色后写回。";
 "shortcuts.scene.subtitle"  = "弹出场景选择器，挑一个场景后再润色。";
+"shortcuts.custom.subtitle" = "弹出输入框，输入自定义指令后按回车润色当前文本。";
 "shortcuts.footnote.howto"  = "点击右侧框开始录制；录制时按 Esc 取消；按 Delete 清空已有绑定后再点一次即可重新录。";
 "shortcuts.footnote.tip"    = "快捷键修改即刻生效，无需重启。建议使用 ⌃⌥⇧ 三键组合避免与系统 / App 内快捷键冲突。";
 "shortcuts.recorder.placeholder" = "点击录制";
