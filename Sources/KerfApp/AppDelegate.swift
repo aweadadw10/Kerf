@@ -20,6 +20,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let log = Logger(subsystem: "com.kerf.app", category: "AppDelegate")
     private let menuBar = MenuBarController()
     private let hotkeys = HotkeyManager()
+    /// HID-level modifier tracker. Started in `applicationDidFinishLaunching`
+    /// and consulted by `looksSynthetic` to filter out CGEvents posted by
+    /// IMEs / remappers that spoof `NSEvent.modifierFlags`.
+    private let hardwareModifiers = HardwareModifierTracker()
     private var coordinator: Coordinator?
     private var cancellables: Set<AnyCancellable> = []
 
@@ -79,6 +83,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         checkAndReportAccessibilityStatus()
+        // Start the HID-layer tracker BEFORE hotkey registration so by
+        // the time any callback fires we have a populated modifier
+        // baseline. Tap install needs AX permission; if we don't have
+        // it yet (first launch, before the user toggled the switch),
+        // the tracker stays uninstalled and `isPhysicallyHeld` returns
+        // true permissively — the regular synthetic-flag guard still
+        // applies.
+        hardwareModifiers.start()
         bootstrapCoordinator()
         observePreferenceChanges()
         startHotkeys()
@@ -341,15 +353,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let expected = shortcut.modifiers
             .intersection(.deviceIndependentFlagsMask)
             .subtracting(.capsLock)
+
+        // PRIMARY check — HID-layer tap. Synthetic events from IMEs /
+        // remappers never reach kCGHIDEventTap, so this is the
+        // definitive "did the user actually press these keys" signal.
+        // The previous NSEvent.modifierFlags check was defeated by
+        // CGEventPost-injected events that include forged flags;
+        // confirmed in the wild via captured logs showing a hotkey fire
+        // with live=[.control,.option,.shift] when the user hadn't
+        // touched any of those keys.
+        if !hardwareModifiers.isPhysicallyHeld(expected) {
+            let hidFlags = NSEvent.ModifierFlags(
+                rawValue: UInt(hardwareModifiers.liveCGFlags.rawValue)
+            )
+            let missing = expected.subtracting(hidFlags)
+            log.warning("[hk] \(label, privacy: .public) rejected as synthetic (HID) — expected \(self.describe(expected), privacy: .public) not physically held; hardware reports \(self.describe(hidFlags), privacy: .public) (missing \(self.describe(missing), privacy: .public))")
+            terminal("[hk] \(label) rejected as synthetic (HID layer) — bound modifiers \(describe(expected)) not on the keyboard right now (hardware=\(describe(hidFlags)), missing=\(describe(missing))). An IME or keyboard remapper injected this event.")
+            return true
+        }
+
+        // BACKUP check — NSEvent.modifierFlags. Catches the (rare) case
+        // where the HID tap isn't installed (no AX permission) but the
+        // synthetic-event source forgot to forge the flags.
         let live = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-
-        // Every expected modifier must currently be held by the user.
-        if expected.isSubset(of: live) { return false }
-
-        let missing = expected.subtracting(live)
-        log.warning("[hk] \(label, privacy: .public) rejected as synthetic — expected modifiers \(self.describe(expected), privacy: .public) but live state was \(self.describe(live), privacy: .public) (missing \(self.describe(missing), privacy: .public))")
-        terminal("[hk] \(label) rejected as synthetic — bound modifiers \(describe(expected)) not physically held (live=\(describe(live)), missing=\(describe(missing))). Likely an IME or keyboard remapper injecting events.")
-        return true
+        if !expected.isSubset(of: live) {
+            let missing = expected.subtracting(live)
+            log.warning("[hk] \(label, privacy: .public) rejected as synthetic (NSEvent) — expected \(self.describe(expected), privacy: .public) but live state \(self.describe(live), privacy: .public) (missing \(self.describe(missing), privacy: .public))")
+            terminal("[hk] \(label) rejected as synthetic (NSEvent fallback) — bound modifiers \(describe(expected)) not in live state (live=\(describe(live)), missing=\(describe(missing))).")
+            return true
+        }
+        return false
     }
 
     /// Stringify modifier flags for log output. Inline-friendly: shows
