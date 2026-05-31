@@ -167,7 +167,7 @@ Each Swift file references the corresponding [OpenLess](https://github.com/kkkkk
 ### Build from source
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Kerf.git
+git clone https://github.com/aweadadw10/Kerf.git
 cd Kerf
 
 swift build                          # all modules

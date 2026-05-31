@@ -167,7 +167,7 @@ ad-hoc 签名的 app，但更新本身是 EdDSA 端到端签名的。发布到 G
 ### 从源码编译
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Kerf.git
+git clone https://github.com/aweadadw10/Kerf.git
 cd Kerf
 
 swift build                          # 编译所有模块
