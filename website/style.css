@@ -74,16 +74,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 ul, ol { list-style: none; }
 kbd { font-family: var(--font-mono); }
 
-/* ---------- Atmosphere: kerf watermark + grain ---------- */
+/* ---------- Atmosphere: kerf watermark + grain ----------
+   The watermark used to cross right through the hero logo at ~200px on
+   common viewport widths — the emerald line obscured the actual brand
+   mark. Anchor it to the right edge well below the hero so it lives in
+   the demo-section gutter instead of bisecting the logo. */
 .kerf-watermark {
-    position: fixed;
-    top: -240px;
-    right: -200px;
-    width: 1400px;
-    height: 40px;
+    position: absolute;
+    top: 92vh;
+    right: -260px;
+    width: 1100px;
+    height: 28px;
     transform: rotate(28deg);
-    background: linear-gradient(90deg, transparent, var(--emerald-faint) 35%, var(--emerald-faint) 65%, transparent);
-    filter: blur(12px);
+    transform-origin: right top;
+    background: linear-gradient(90deg, transparent 0%, var(--emerald-faint) 35%, var(--emerald-faint) 65%, transparent 100%);
+    filter: blur(14px);
     z-index: 0;
     pointer-events: none;
 }
@@ -242,19 +247,22 @@ html[data-lang="en"] .lang-indicator { transform: translateX(100%); }
     text-align: center;
 }
 
-/* Soft emerald glow behind the logo */
+/* Soft emerald glow behind the logo. Sized to halo the logo only —
+   720px was big enough to wash out the brand mark and make the whole
+   hero feel hazy. 320px keeps it tight around the logo as an accent
+   light, not an ambient bath. */
 .hero-glow {
     position: absolute;
-    top: 60px;
+    top: 140px;
     left: 50%;
-    width: 720px;
-    height: 720px;
+    width: 320px;
+    height: 320px;
     transform: translateX(-50%);
-    background: radial-gradient(closest-side, var(--emerald-soft) 0%, transparent 65%);
-    filter: blur(40px);
+    background: radial-gradient(closest-side, var(--emerald-soft) 0%, transparent 70%);
+    filter: blur(28px);
     z-index: 0;
     pointer-events: none;
-    opacity: 0.7;
+    opacity: 0.55;
 }
 
 .hero-inner {
@@ -291,15 +299,18 @@ html[data-lang="en"] .lang-indicator { transform: translateX(100%); }
 .hero-eyebrow-sep { color: var(--text-faint); }
 
 .hero-logo-wrap {
-    width: 96px;
-    height: 96px;
-    margin: 0 auto 32px;
-    border-radius: 22px;
+    position: relative;
+    z-index: 2;          /* keep the brand mark above the hero-glow */
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 36px;
+    border-radius: 26px;
     overflow: hidden;
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.10),
-        0 0 0 1px rgba(255, 255, 255, 0.04),
-        0 24px 60px -20px rgba(87, 216, 170, 0.18);
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),  /* top highlight */
+        0 0 0 1px rgba(255, 255, 255, 0.06),      /* crisp 1px outline */
+        0 16px 32px -8px rgba(0, 0, 0, 0.50),     /* clean elevation */
+        0 0 28px -4px rgba(87, 216, 170, 0.28);   /* subtle emerald aura */
     animation: logoIn 700ms var(--ease-out) both;
 }
 .hero-logo-svg { width: 100%; height: 100%; display: block; }
@@ -349,49 +360,100 @@ html[data-lang="en"] .hero-title-accent { color: var(--emerald-light); }
     margin-bottom: 48px;
 }
 
-/* ---------- CTA button ---------- */
+/* ---------- CTA buttons ----------
+   Two-tier hierarchy, both pill-shaped. Primary is solid emerald with
+   dark vanta text for razor contrast — Raycast/Linear lineage, not the
+   "candy gradient" SaaS template look. Secondary is a clean outline
+   with hairline border.
+   ---------- */
 .cta {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 20px;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: -0.005em;
+    gap: 9px;
+    padding: 13px 22px;
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     border-radius: var(--r-pill);
-    transition: transform var(--t-base) var(--ease-out), background var(--t-quick) var(--ease-soft), border-color var(--t-quick) var(--ease-soft), color var(--t-quick) var(--ease-soft);
     border: 1px solid transparent;
+    transition:
+        transform var(--t-base) var(--ease-out),
+        background var(--t-quick) var(--ease-soft),
+        border-color var(--t-quick) var(--ease-soft),
+        color var(--t-quick) var(--ease-soft),
+        box-shadow var(--t-base) var(--ease-soft);
     will-change: transform;
+    white-space: nowrap;
 }
-.cta:hover { transform: scale(1.02); }
+.cta:hover { transform: translateY(-1px); }
+.cta:active { transform: translateY(0); }
 
+/* Primary — confident emerald button. Solid color, NOT a gradient.
+   Inner highlight gives it a single-pixel rim of light at the top edge,
+   like a polished metal disc lit from above. The outer emerald halo
+   sells the "active / glowing" feel without looking blurry. */
 .cta-primary {
-    background: linear-gradient(180deg, var(--emerald-light) 0%, var(--emerald) 100%);
-    color: #0A2A1F;
-    border-color: rgba(255, 255, 255, 0.28);
+    background: var(--emerald);
+    color: #06231A;
+    border-color: rgba(0, 0, 0, 0.18);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.10);
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+        0 0 0 1px rgba(87, 216, 170, 0.0),
+        0 14px 38px -14px rgba(87, 216, 170, 0.55),
+        0 2px 8px -2px rgba(87, 216, 170, 0.30);
 }
-.cta-primary:hover { background: linear-gradient(180deg, #E7FFF3 0%, #5FE0B2 100%); }
+.cta-primary:hover {
+    background: #6FE3BA;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+        0 0 0 1px rgba(87, 216, 170, 0.30),
+        0 18px 46px -14px rgba(87, 216, 170, 0.70),
+        0 4px 14px -2px rgba(87, 216, 170, 0.45);
+}
+.cta-primary:active { background: var(--emerald-deep); }
 
+/* Secondary — outline with subtle fill */
 .cta-secondary {
     background: rgba(255, 255, 255, 0.04);
     color: var(--text-primary);
     border-color: var(--hairline-strong);
 }
-.cta-secondary:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.18); }
-
-.cta-icon { display: inline-flex; align-items: center; }
-.cta-meta {
-    margin-left: 6px;
-    padding-left: 10px;
-    border-left: 1px solid currentColor;
-    opacity: 0.55;
-    font-size: 11px;
-    letter-spacing: 0.04em;
+.cta-secondary:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.22);
 }
-.cta-wide { padding: 14px 28px; font-size: 15px; }
+
+.cta-icon {
+    display: inline-flex;
+    align-items: center;
+    /* Pull the icon up against the text more naturally */
+    margin-right: -2px;
+}
+
+/* The .dmg · 2.9 MB metadata used to be baked INSIDE the primary
+   button as a vertical-rule-separated suffix. It crowded the label
+   and made the button feel cluttered. We moved it out to a small
+   caption row below the CTAs. */
+.cta-caption {
+    margin-top: 16px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.cta-caption-dot {
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--text-faint);
+}
+
+.cta-wide { padding: 15px 30px; font-size: 15px; }
 
 /* ---------- Hero meta tag list ---------- */
 .hero-meta {
