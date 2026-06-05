@@ -1,0 +1,49 @@
+name: Deploy landing page
+
+# Publishes the static site under /website/ to GitHub Pages on every
+# push to master that touches it. Manual trigger also available for
+# the case where you want to re-deploy without a content change (e.g.
+# after rotating the favicon).
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'website/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# Pages requires these three. id-token is for the OIDC handshake the
+# deploy-pages action does behind the scenes.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Don't queue parallel deploys — if a second push lands while one is
+# uploading, finish the in-flight one first.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './website'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
