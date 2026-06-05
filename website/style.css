@@ -314,14 +314,26 @@ html[data-lang="en"] .lang-indicator { transform: translateX(100%); }
     animation: logoIn 700ms var(--ease-out) both;
 }
 .hero-logo-svg { width: 100%; height: 100%; display: block; }
-.hero-kerf-group { animation: kerfDraw 900ms var(--ease-out) 300ms both; transform-origin: center; }
+
+/* Kerf-line fade-in (opacity only).
+   We intentionally do NOT animate `transform` on this group because it
+   already carries an SVG presentation-attribute transform
+   (`transform="translate(512 512) rotate(28)"`). CSS transform on an
+   SVG element **replaces** the SVG-attr transform — the previous
+   version's `scaleX(0.55) → scaleX(1)` was wiping the translate +
+   rotate, dropping the kerf line to (0,0) outside the clipped squircle
+   where it was invisible. Result: the logo looked like an empty dark
+   chip. Opacity only is safe. */
+.hero-kerf-group {
+    animation: kerfDraw 900ms var(--ease-out) 300ms both;
+}
 @keyframes logoIn {
     from { opacity: 0; transform: translateY(8px) scale(0.96); }
     to   { opacity: 1; transform: none; }
 }
 @keyframes kerfDraw {
-    from { opacity: 0; transform: scaleX(0.55); }
-    to   { opacity: 1; transform: scaleX(1); }
+    from { opacity: 0; }
+    to   { opacity: 1; }
 }
 
 .hero-title {
@@ -438,14 +450,24 @@ html[data-lang="en"] .hero-title-accent { color: var(--emerald-light); }
    button as a vertical-rule-separated suffix. It crowded the label
    and made the button feel cluttered. We moved it out to a small
    caption row below the CTAs. */
+/* Caption row below the CTAs.
+   MUST be block-level (display:flex), not inline-flex — `.hero-ctas`
+   above this is inline-flex, and putting an inline-flex sibling right
+   after another inline-level element makes them share a baseline,
+   producing the "caption text trailing the GitHub button on the same
+   line" bug we hit. Block flex with justify-content:center keeps the
+   caption on its own row, centered. */
 .cta-caption {
-    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px auto 0;
+    max-width: 100%;
     font-size: 11px;
     color: var(--text-tertiary);
     letter-spacing: 0.04em;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
 }
 .cta-caption-dot {
     width: 3px; height: 3px;
