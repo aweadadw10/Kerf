@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E0E10" />
+
+  <title>Kerf — 任意 App、任意输入框，一个快捷键润色当前文本</title>
+  <meta name="description" content="Native macOS menu-bar AI text polisher. Press a global hotkey in any input field — Kerf reads what you wrote, polishes via your chosen LLM, writes the result back in place." />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Kerf — Polish any text in any app, with one keystroke" />
+  <meta property="og:description" content="Native macOS menu-bar AI text polisher. Open source, MIT licensed." />
+  <meta property="og:image" content="assets/kerf-dock.png" />
+
+  <link rel="icon" href="assets/kerf-dock.png" type="image/png" />
+
+  <!-- Fonts: Geist (Vercel's geometric grotesque) + Geist Mono. Distinctive,
+       technical, not Inter. PingFang SC + Noto Sans SC fall back the CJK side. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       Decorative atmosphere: a single emerald hairline diagonal across the
+       whole document, anchored top-right. Mirrors the kerf in the logo.
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div class="kerf-watermark" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       Nav
+       ═══════════════════════════════════════════════════════════════════ -->
+  <nav class="nav" id="nav">
+    <a href="#" class="nav-brand" aria-label="Kerf home">
+      <span class="nav-brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 1024 1024" class="brand-mark">
+          <defs>
+            <clipPath id="navSquircle"><rect width="1024" height="1024" rx="225"/></clipPath>
+            <linearGradient id="navDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0E0E10"/><stop offset="1" stop-color="#14141A"/>
+            </linearGradient>
+            <linearGradient id="navKerf" x1="0" y1=".5" x2="1" y2=".5">
+              <stop offset="0" stop-color="#2FB78A"/>
+              <stop offset=".6" stop-color="#DAFCEB"/>
+              <stop offset="1" stop-color="#57D8AA"/>
+            </linearGradient>
+          </defs>
+          <g clip-path="url(#navSquircle)">
+            <rect width="1024" height="1024" fill="url(#navDark)"/>
+            <g transform="translate(512 512) rotate(28)">
+              <path d="M -460 0 L -450 -10 L 450 -10 L 460 0 L 450 10 L -450 10 Z" fill="url(#navKerf)"/>
+            </g>
+          </g>
+        </svg>
+      </span>
+      <span class="nav-brand-name">Kerf</span>
+    </a>
+
+    <div class="nav-links" role="navigation">
+      <a href="#demo"     data-en="Demo"      data-zh="演示">演示</a>
+      <a href="#features" data-en="Features"  data-zh="功能">功能</a>
+      <a href="#how"      data-en="How"       data-zh="原理">原理</a>
+      <a href="#install"  data-en="Install"   data-zh="安装">安装</a>
+    </div>
+
+    <div class="nav-actions">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <span class="lang-indicator" aria-hidden="true"></span>
+        <button type="button" data-lang-set="zh" class="lang-btn is-active" aria-pressed="true">中</button>
+        <button type="button" data-lang-set="en" class="lang-btn" aria-pressed="false">EN</button>
+      </div>
+
+      <a class="nav-github" href="https://github.com/aweadadw10/Kerf" target="_blank" rel="noopener" aria-label="GitHub repository">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.04-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.31-.54-1.52.12-3.18 0 0 1.01-.32 3.31 1.23a11.5 11.5 0 016.02 0c2.3-1.55 3.31-1.23 3.31-1.23.66 1.66.25 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.49 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58A12 12 0 0024 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+      </a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ═══════════════════════════════════════════════════════════════════
+         HERO
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+
+      <div class="hero-inner">
+        <div class="hero-eyebrow">
+          <span class="hero-status-dot" aria-hidden="true"></span>
+          <span class="hero-version mono">v0.1.0-alpha</span>
+          <span class="hero-eyebrow-sep" aria-hidden="true">·</span>
+          <span data-en="Public alpha" data-zh="公开 alpha">公开 alpha</span>
+        </div>
+
+        <div class="hero-logo-wrap" aria-hidden="true">
+          <svg viewBox="0 0 1024 1024" class="hero-logo-svg" id="heroLogo">
+            <defs>
+              <clipPath id="heroSquircle"><rect width="1024" height="1024" rx="225"/></clipPath>
+              <linearGradient id="heroDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#101013"/>
+                <stop offset="1" stop-color="#16161C"/>
+              </linearGradient>
+              <linearGradient id="heroKerf" x1="0" y1=".5" x2="1" y2=".5">
+                <stop offset="0" stop-color="#2FB78A"/>
+                <stop offset=".6" stop-color="#DAFCEB"/>
+                <stop offset="1" stop-color="#57D8AA"/>
+              </linearGradient>
+              <linearGradient id="heroBevel" x1="0" y1="0" x2="0" y2=".04">
+                <stop offset="0" stop-color="white" stop-opacity=".12"/>
+                <stop offset="1" stop-color="white" stop-opacity="0"/>
+              </linearGradient>
+              <filter id="heroBloom" x="-20%" y="-200%" width="140%" height="500%">
+                <feGaussianBlur stdDeviation="16"/>
+              </filter>
+            </defs>
+            <g clip-path="url(#heroSquircle)">
+              <rect width="1024" height="1024" fill="url(#heroDark)"/>
+              <g transform="translate(512 512) rotate(28)" class="hero-kerf-group">
+                <path d="M -470 0 L -450 -14 L 450 -14 L 470 0 L 450 14 L -450 14 Z"
+                      fill="url(#heroKerf)" opacity=".55" filter="url(#heroBloom)"/>
+                <path d="M -460 0 L -450 -10 L 450 -10 L 460 0 L 450 10 L -450 10 Z"
+                      fill="url(#heroKerf)"/>
+              </g>
+              <rect width="1024" height="1024" fill="url(#heroBevel)"/>
+            </g>
+          </svg>
+        </div>
+
+        <h1 class="hero-title">
+          <span data-en="Polish any text in any app," data-zh="任意 App、任意输入框，">任意 App、任意输入框，</span>
+          <span class="hero-title-accent" data-en="with one keystroke." data-zh="一个快捷键润色当前文本。">一个快捷键润色当前文本。</span>
+        </h1>
+
+        <p class="hero-sub" data-en="Native macOS menu-bar AI text polisher. Press a global hotkey in any input field, and Kerf reads what you wrote, runs it through the LLM you choose, and writes the polished version back in place. No context switch. No copy-paste."
+                            data-zh="macOS 原生菜单栏 AI 文本润色工具。在任意输入框按一下全局快捷键，Kerf 会读取当前文本，发给你选的 LLM 润色，再一次性替换回原位置。不切 App，不复制粘贴。">macOS 原生菜单栏 AI 文本润色工具。在任意输入框按一下全局快捷键，Kerf 会读取当前文本，发给你选的 LLM 润色，再一次性替换回原位置。不切 App，不复制粘贴。</p>
+
+        <div class="hero-ctas">
+          <a class="cta cta-primary" href="https://github.com/aweadadw10/Kerf/releases/latest" target="_blank" rel="noopener">
+            <span class="cta-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+            </span>
+            <span data-en="Download v0.1.0-alpha" data-zh="下载 v0.1.0-alpha">下载 v0.1.0-alpha</span>
+            <span class="cta-meta mono">.dmg · 2.9 MB</span>
+          </a>
+
+          <a class="cta cta-secondary" href="https://github.com/aweadadw10/Kerf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.04-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.31-.54-1.52.12-3.18 0 0 1.01-.32 3.31 1.23a11.5 11.5 0 016.02 0c2.3-1.55 3.31-1.23 3.31-1.23.66 1.66.25 2.87.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.49 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58A12 12 0 0024 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            <span data-en="View on GitHub" data-zh="在 GitHub 上查看">在 GitHub 上查看</span>
+          </a>
+        </div>
+
+        <ul class="hero-meta mono">
+          <li><span class="hero-meta-key">macOS</span> 13+</li>
+          <li><span class="hero-meta-key">arch</span> universal (arm64 + x86_64)</li>
+          <li><span class="hero-meta-key">size</span> 9.8 MB · 2.9 MB DMG</li>
+          <li><span class="hero-meta-key">license</span> MIT</li>
+          <li><span class="hero-meta-key">tests</span> 55 / 55</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         DEMO: before / after
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="demo" id="demo">
+      <div class="section-label mono">
+        <span class="section-label-num">01</span>
+        <span data-en="The shape of one polish" data-zh="一次润色长什么样">一次润色长什么样</span>
+      </div>
+
+      <div class="demo-stage">
+        <article class="demo-card demo-before">
+          <header class="demo-card-bar">
+            <span class="demo-dot demo-dot-r"></span>
+            <span class="demo-dot demo-dot-y"></span>
+            <span class="demo-dot demo-dot-g"></span>
+            <span class="demo-card-title mono" data-en="WeChat — Input field" data-zh="微信 — 输入框">微信 — 输入框</span>
+          </header>
+          <div class="demo-card-label mono" data-en="BEFORE" data-zh="改之前">改之前</div>
+          <div class="demo-card-body">
+            <p>哦今天会议改到三点</p>
+            <p>其他人都OK了<span class="demo-caret" aria-hidden="true"></span></p>
+          </div>
+        </article>
+
+        <div class="demo-arrow" aria-hidden="true">
+          <div class="demo-chord">
+            <kbd class="kbd">⌃</kbd>
+            <kbd class="kbd">⌥</kbd>
+            <kbd class="kbd">⇧</kbd>
+            <kbd class="kbd kbd-key">K</kbd>
+          </div>
+          <div class="demo-arrow-line">
+            <svg width="100%" height="2" viewBox="0 0 200 2" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="0" y1="1" x2="200" y2="1" stroke="url(#arrowGrad)" stroke-width="1"/>
+              <defs>
+                <linearGradient id="arrowGrad" x1="0" x2="1">
+                  <stop offset="0"   stop-color="#57D8AA" stop-opacity="0"/>
+                  <stop offset=".5"  stop-color="#57D8AA" stop-opacity=".7"/>
+                  <stop offset="1"   stop-color="#57D8AA" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="demo-arrow-cap mono">
+            <span data-en="silent polish" data-zh="静默润色">静默润色</span>
+          </div>
+        </div>
+
+        <article class="demo-card demo-after">
+          <header class="demo-card-bar">
+            <span class="demo-dot demo-dot-r"></span>
+            <span class="demo-dot demo-dot-y"></span>
+            <span class="demo-dot demo-dot-g"></span>
+            <span class="demo-card-title mono" data-en="WeChat — Input field" data-zh="微信 — 输入框">微信 — 输入框</span>
+          </header>
+          <div class="demo-card-label demo-card-label-on mono" data-en="AFTER" data-zh="改之后">改之后</div>
+          <div class="demo-card-body">
+            <p>今天会议改到三点，其他人都已确认。<span class="demo-caret" aria-hidden="true"></span></p>
+          </div>
+        </article>
+      </div>
+
+      <p class="demo-tag mono" data-en="2 seconds. In place. Same field. No switch."
+                                data-zh="2 秒。在原位置完成。同一个输入框，不切 App。">2 秒。在原位置完成。同一个输入框，不切 App。</p>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         FEATURES
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="features" id="features">
+      <header class="section-head">
+        <div class="section-label mono">
+          <span class="section-label-num">02</span>
+          <span data-en="What's in the box" data-zh="开箱内容">开箱内容</span>
+        </div>
+        <h2 class="section-title"
+            data-en="Built like a tool, not a toy."
+            data-zh="按真实工具的标准做的，不是玩具。">按真实工具的标准做的，不是玩具。</h2>
+      </header>
+
+      <div class="feature-grid">
+        <article class="feature-card" data-stagger>
+          <div class="feature-num mono">F.01</div>
+          <h3 data-en="Three hotkeys, three modes" data-zh="三个快捷键，三种模式">三个快捷键，三种模式</h3>
+          <div class="feature-chords">
+            <span class="feature-chord"><kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">K</kbd> <em data-en="silent polish" data-zh="静默润色">静默润色</em></span>
+            <span class="feature-chord"><kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">J</kbd> <em data-en="scene picker" data-zh="选场景">选场景</em></span>
+            <span class="feature-chord"><kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">L</kbd> <em data-en="custom instruction" data-zh="自定义指令">自定义指令</em></span>
+          </div>
+        </article>
+
+        <article class="feature-card" data-stagger>
+          <div class="feature-num mono">F.02</div>
+          <h3 data-en="Seven curated scenes" data-zh="七个打磨过的场景">七个打磨过的场景</h3>
+          <p class="feature-body" data-en="Each ~30 lines of OpenLess-style instruction — role, intensity, style, worked example, counter-example."
+                                  data-zh="每个场景约 30 行 OpenLess 风格指令 —— 角色、强度、风格、worked example、反例都有。">每个场景约 30 行 OpenLess 风格指令 —— 角色、强度、风格、worked example、反例都有。</p>
+          <ul class="feature-tags mono">
+            <li data-en="daily polish" data-zh="日常润色">日常润色</li>
+            <li data-en="translate to en" data-zh="翻译为英文">翻译为英文</li>
+            <li data-en="soften tone" data-zh="语气软化">语气软化</li>
+            <li data-en="conciseness" data-zh="简洁化">简洁化</li>
+            <li data-en="formal" data-zh="正式表达">正式表达</li>
+            <li data-en="academic" data-zh="学术化">学术化</li>
+            <li data-en="code comment" data-zh="代码注释">代码注释</li>
+          </ul>
+        </article>
+
+        <article class="feature-card" data-stagger>
+          <div class="feature-num mono">F.03</div>
+          <h3 data-en="Any OpenAI-compatible provider" data-zh="任意 OpenAI 兼容 provider">任意 OpenAI 兼容 provider</h3>
+          <ul class="feature-tags mono">
+            <li>OpenAI</li>
+            <li>DeepSeek</li>
+            <li>Anthropic <em data-en="via proxy" data-zh="经代理">经代理</em></li>
+            <li>Ark / 火山方舟</li>
+            <li>OpenRouter</li>
+            <li>Ollama</li>
+            <li>LM Studio</li>
+            <li>vLLM</li>
+          </ul>
+          <p class="feature-foot mono" data-en="Just change Base URL + Model." data-zh="改 Base URL + Model 即可。">改 Base URL + Model 即可。</p>
+        </article>
+
+        <article class="feature-card" data-stagger>
+          <div class="feature-num mono">F.04</div>
+          <h3 data-en="Privacy by construction" data-zh="结构上的隐私">结构上的隐私</h3>
+          <ul class="feature-bullets">
+            <li data-en="API key lives in Keychain, never on disk in plaintext" data-zh="API key 进 Keychain，不会以明文形式落盘">API key 进 Keychain，不会以明文形式落盘</li>
+            <li data-en="Zero telemetry, zero analytics, no phone-home" data-zh="零遥测、零数据采集、不联网 home-call">零遥测、零数据采集、不联网 home-call</li>
+            <li data-en="Disable-thinking flags by default — your tokens don't pay for reasoning you didn't ask for" data-zh="默认下发 disable-thinking 三件套 —— 你的 token 不为你不想要的推理付费">默认下发 disable-thinking 三件套 —— 你的 token 不为你不想要的推理付费</li>
+          </ul>
+        </article>
+
+        <article class="feature-card feature-card-detail" data-stagger>
+          <div class="feature-num mono">F.05</div>
+          <h3 data-en="HID-layer hotkey defense" data-zh="HID 层防伪造快捷键">HID 层防伪造快捷键</h3>
+          <p class="feature-body" data-en="Some IMEs (Sogou, Baidu) inject synthetic CGEvents with forged modifier flags, triggering phantom hotkey fires. Kerf reads the live HID system state — synthetic events can't reach that layer."
+                                  data-zh="某些 IME（搜狗、百度）会用 CGEventPost 注入修饰键被伪造的合成事件，产生幻象触发。Kerf 读 HID 系统真实状态 —— 合成事件触及不到那一层。">某些 IME（搜狗、百度）会用 CGEventPost 注入修饰键被伪造的合成事件，产生幻象触发。Kerf 读 HID 系统真实状态 —— 合成事件触及不到那一层。</p>
+          <pre class="feature-code mono"><code>CGEventSource.flagsState(.hidSystemState)</code></pre>
+        </article>
+
+        <article class="feature-card" data-stagger>
+          <div class="feature-num mono">F.06</div>
+          <h3 data-en="Sparkle + EdDSA auto-update" data-zh="Sparkle + EdDSA 自动更新">Sparkle + EdDSA 自动更新</h3>
+          <p class="feature-body" data-en="Ad-hoc signed, but updates are EdDSA-signed end-to-end. Indie developers ship verified updates without paying $99/yr for an Apple Developer cert."
+                                  data-zh="ad-hoc 签名的 app，但更新本身是 EdDSA 端到端签名。独立开发者也能发受信任的更新，不用 $99/年的 Apple Developer 证书。">ad-hoc 签名的 app，但更新本身是 EdDSA 端到端签名。独立开发者也能发受信任的更新，不用 $99/年的 Apple Developer 证书。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         HOW IT WORKS
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="how" id="how">
+      <header class="section-head">
+        <div class="section-label mono">
+          <span class="section-label-num">03</span>
+          <span data-en="How a single keystroke works" data-zh="一次击键发生了什么">一次击键发生了什么</span>
+        </div>
+        <h2 class="section-title"
+            data-en="Seven stages, every one of them documented in code."
+            data-zh="七个阶段，每一个都在源码里有详细注释。">七个阶段，每一个都在源码里有详细注释。</h2>
+      </header>
+
+      <ol class="pipeline">
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">01</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="HID-layer modifier guard" data-zh="HID 层修饰键校验">HID 层修饰键校验</h3>
+            <p data-en="Confirm ⌃⌥⇧ is physically held via CGEventSource.flagsState(.hidSystemState). Synthetic events posted at session level don't touch the HID system — they get rejected here."
+               data-zh="通过 CGEventSource.flagsState(.hidSystemState) 验证 ⌃⌥⇧ 是否真的物理按下。session 级注入的合成事件触及不到 HID 系统 —— 在这一关就被丢掉。">通过 CGEventSource.flagsState(.hidSystemState) 验证 ⌃⌥⇧ 是否真的物理按下。session 级注入的合成事件触及不到 HID 系统 —— 在这一关就被丢掉。</p>
+            <code class="pipeline-code mono">KerfCore/Hotkey/HardwareModifierTracker.swift</code>
+          </div>
+        </li>
+
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">02</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="Read tier" data-zh="读取 tier">读取 tier</h3>
+            <p data-en="Tier 1: AX kAXSelectedTextAttribute (non-invasive). Tier 2: Cmd+A + Cmd+C with a UUID sentinel and a clipboard restore state machine. Terminal apps are restricted to Tier 1 to avoid grabbing the entire scrollback."
+               data-zh="Tier 1：AX kAXSelectedTextAttribute，非侵入式。Tier 2：Cmd+A + Cmd+C 带 UUID sentinel 兜底 + 剪贴板恢复状态机。终端类 App 只走 Tier 1，避免把整屏 scrollback 都抓走。">Tier 1：AX kAXSelectedTextAttribute，非侵入式。Tier 2：Cmd+A + Cmd+C 带 UUID sentinel 兜底 + 剪贴板恢复状态机。终端类 App 只走 Tier 1，避免把整屏 scrollback 都抓走。</p>
+            <code class="pipeline-code mono">KerfCore/Selection/TextReader.swift</code>
+          </div>
+        </li>
+
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">03</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="Build prompt" data-zh="构造 prompt">构造 prompt</h3>
+            <p data-en="System: 70-line OpenLess-inspired skeleton. User: scene instruction + the actual text wrapped in <USER_INPUT> tags so the model can't echo example outputs from the scene's instruction back as the answer."
+               data-zh="System：70 行 OpenLess 风格骨架。User：场景指令 + 真实文本包在 <USER_INPUT> 标签里，防止模型把场景示例输出 echo 回来当答案。">System：70 行 OpenLess 风格骨架。User：场景指令 + 真实文本包在 <USER_INPUT> 标签里，防止模型把场景示例输出 echo 回来当答案。</p>
+            <code class="pipeline-code mono">KerfServices/Prompt/PromptBuilder.swift</code>
+          </div>
+        </li>
+
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">04</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="POST /chat/completions" data-zh="POST /chat/completions">POST /chat/completions</h3>
+            <p data-en="With three disable-thinking flags so reasoning models don't burn tokens on short rewrites."
+               data-zh="带三家厂商的 disable-thinking 字段下发，让推理模型不要在短文本上烧 token。">带三家厂商的 disable-thinking 字段下发，让推理模型不要在短文本上烧 token。</p>
+            <pre class="pipeline-codeblock mono"><code>reasoning_effort  : "low"
+enable_thinking   : false
+thinking          : { type: "disabled" }</code></pre>
+          </div>
+        </li>
+
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">05</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="CorrectionEngine" data-zh="CorrectionEngine">CorrectionEngine</h3>
+            <p data-en="Apply user-defined literal and {num}-wildcard replacements after the model returns. Ported from OpenLess correction.rs."
+               data-zh="模型返回后应用用户自定义的字面 + {num} 通配替换。从 OpenLess correction.rs 移植。">模型返回后应用用户自定义的字面 + {num} 通配替换。从 OpenLess correction.rs 移植。</p>
+            <code class="pipeline-code mono">KerfServices/Correction/CorrectionEngine.swift</code>
+          </div>
+        </li>
+
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">06</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="Write back" data-zh="写回">写回</h3>
+            <p data-en="Cmd+V (selection-preserving) or Cmd+A → Cmd+V (whole field), based on which read tier succeeded. Clipboard restore via latest-id + content-match state machine so rapid double-fires don't corrupt your clipboard."
+               data-zh="Cmd+V（保留选区）或 Cmd+A → Cmd+V（替换整个字段），取决于哪个读取 tier 成功。剪贴板还原走 latest-id + 内容匹配双 guard，快速连按不会污染剪贴板。">Cmd+V（保留选区）或 Cmd+A → Cmd+V（替换整个字段），取决于哪个读取 tier 成功。剪贴板还原走 latest-id + 内容匹配双 guard，快速连按不会污染剪贴板。</p>
+            <code class="pipeline-code mono">KerfCore/Insertion/TextWriter.swift</code>
+          </div>
+        </li>
+
+        <li class="pipeline-step" data-stagger>
+          <div class="pipeline-marker">
+            <span class="pipeline-num mono">07</span>
+          </div>
+          <div class="pipeline-body">
+            <h3 data-en="Persist to history" data-zh="持久化到历史">持久化到历史</h3>
+            <p data-en="Append to ~/Library/Application Support/com.kerf.app/history.json (capped at 500, atomic writes). Browse via Settings → History."
+               data-zh="追加到 ~/Library/Application Support/com.kerf.app/history.json（500 条上限，原子写入）。从 Settings → 历史 浏览。">追加到 ~/Library/Application Support/com.kerf.app/history.json（500 条上限，原子写入）。从 Settings → 历史 浏览。</p>
+            <code class="pipeline-code mono">KerfData/Storage/HistoryStore.swift</code>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         USE CASES
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="usecases">
+      <header class="section-head">
+        <div class="section-label mono">
+          <span class="section-label-num">04</span>
+          <span data-en="In the wild" data-zh="日常用例">日常用例</span>
+        </div>
+        <h2 class="section-title"
+            data-en="What people actually do with it."
+            data-zh="它真实会被用来做这些事。">它真实会被用来做这些事。</h2>
+      </header>
+
+      <div class="usecase-table" role="table">
+        <div class="usecase-row usecase-row-head mono" role="row">
+          <span role="columnheader" data-en="USE CASE" data-zh="场景">场景</span>
+          <span role="columnheader" data-en="SHORTCUT" data-zh="快捷键">快捷键</span>
+        </div>
+
+        <div class="usecase-row" role="row">
+          <span role="cell" data-en="Fix typos &amp; grammar in a casual WeChat message"
+                            data-zh="微信里随手发的消息修一下错别字和语法">微信里随手发的消息修一下错别字和语法</span>
+          <span role="cell" class="usecase-shortcut"><kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">K</kbd></span>
+        </div>
+
+        <div class="usecase-row" role="row">
+          <span role="cell" data-en="Translate your Chinese draft to natural English before sending an email"
+                            data-zh="把中文草稿翻译成自然英文再发邮件">把中文草稿翻译成自然英文再发邮件</span>
+          <span role="cell" class="usecase-shortcut">
+            <kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">J</kbd>
+            <em class="usecase-scene mono" data-en="→ translate to en" data-zh="→ 翻译为英文">→ 翻译为英文</em>
+          </span>
+        </div>
+
+        <div class="usecase-row" role="row">
+          <span role="cell" data-en="Soften an angry PR comment on GitHub"
+                            data-zh="在 GitHub 上把生气的 PR 评论改委婉">在 GitHub 上把生气的 PR 评论改委婉</span>
+          <span role="cell" class="usecase-shortcut">
+            <kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">J</kbd>
+            <em class="usecase-scene mono" data-en="→ soften tone" data-zh="→ 语气软化">→ 语气软化</em>
+          </span>
+        </div>
+
+        <div class="usecase-row" role="row">
+          <span role="cell" data-en="Compress a long Slack post into a one-paragraph summary"
+                            data-zh="长 Slack 帖压缩成一段话">长 Slack 帖压缩成一段话</span>
+          <span role="cell" class="usecase-shortcut">
+            <kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">J</kbd>
+            <em class="usecase-scene mono" data-en="→ conciseness" data-zh="→ 简洁化">→ 简洁化</em>
+          </span>
+        </div>
+
+        <div class="usecase-row" role="row">
+          <span role="cell" data-en="Polish a code comment in VS Code with JSDoc-correct phrasing"
+                            data-zh="VS Code 里润色代码注释，识别 JSDoc 风格">VS Code 里润色代码注释，识别 JSDoc 风格</span>
+          <span role="cell" class="usecase-shortcut">
+            <kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">J</kbd>
+            <em class="usecase-scene mono" data-en="→ code comment" data-zh="→ 代码注释">→ 代码注释</em>
+          </span>
+        </div>
+
+        <div class="usecase-row" role="row">
+          <span role="cell" data-en="One-off instruction (&quot;translate to Japanese&quot;, &quot;make more formal&quot;)"
+                            data-zh="一次性的临时指令（&quot;翻译成日语&quot;、&quot;再正式一些&quot;）">一次性的临时指令（"翻译成日语"、"再正式一些"）</span>
+          <span role="cell" class="usecase-shortcut"><kbd class="kbd">⌃</kbd><kbd class="kbd">⌥</kbd><kbd class="kbd">⇧</kbd><kbd class="kbd kbd-key">L</kbd></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         STACK
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="stack-section">
+      <div class="section-label mono">
+        <span class="section-label-num">05</span>
+        <span data-en="Stack" data-zh="技术栈">技术栈</span>
+      </div>
+      <ul class="stack-list mono">
+        <li>Swift 5.9</li>
+        <li>SwiftUI</li>
+        <li>AppKit</li>
+        <li>macOS 13+</li>
+        <li>Universal Binary</li>
+        <li>KeyboardShortcuts</li>
+        <li>Sparkle 2</li>
+        <li>Keychain</li>
+        <li>MIT License</li>
+        <li>55 unit tests</li>
+      </ul>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         INSTALL
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="install" id="install">
+      <header class="section-head">
+        <div class="section-label mono">
+          <span class="section-label-num">06</span>
+          <span data-en="Get it running" data-zh="装上跑起来">装上跑起来</span>
+        </div>
+        <h2 class="section-title"
+            data-en="Three steps. Under a minute."
+            data-zh="三步。不到一分钟。">三步。不到一分钟。</h2>
+      </header>
+
+      <ol class="install-steps">
+        <li class="install-step">
+          <div class="install-num mono">01</div>
+          <div class="install-content">
+            <h3 data-en="Download the DMG" data-zh="下载 DMG">下载 DMG</h3>
+            <p data-en="Grab the latest .dmg from GitHub Releases. Universal binary, ~2.9 MB."
+               data-zh="从 GitHub Releases 拉最新 .dmg。Universal 二进制，约 2.9 MB。">从 GitHub Releases 拉最新 .dmg。Universal 二进制，约 2.9 MB。</p>
+            <a class="install-link mono" href="https://github.com/aweadadw10/Kerf/releases/latest" target="_blank" rel="noopener">
+              github.com/aweadadw10/Kerf/releases/latest →
+            </a>
+          </div>
+        </li>
+
+        <li class="install-step">
+          <div class="install-num mono">02</div>
+          <div class="install-content">
+            <h3 data-en="Drag &amp; strip quarantine" data-zh="拖进 Applications + 去掉 quarantine">拖进 Applications + 去掉 quarantine</h3>
+            <p data-en="Kerf is ad-hoc signed (no $99 Apple cert). Strip the quarantine attribute so Gatekeeper lets it launch:"
+               data-zh="Kerf 是 ad-hoc 签名（不花 $99 买 Apple cert）。去掉 quarantine 属性，Gatekeeper 才放它启动：">Kerf 是 ad-hoc 签名（不花 $99 买 Apple cert）。去掉 quarantine 属性，Gatekeeper 才放它启动：</p>
+            <pre class="install-code mono"><code><span class="cmd-prompt">$</span> xattr -cr /Applications/Kerf.app</code></pre>
+          </div>
+        </li>
+
+        <li class="install-step">
+          <div class="install-num mono">03</div>
+          <div class="install-content">
+            <h3 data-en="Launch &amp; configure" data-zh="启动 + 配置">启动 + 配置</h3>
+            <p data-en="A three-step wizard walks you through Accessibility permission and your AI provider. Quit and relaunch once after granting Accessibility — macOS doesn't apply AX grants to running processes."
+               data-zh="三步设置向导带你完成辅助功能授权和 AI provider 配置。授权辅助功能后完全退出 Kerf 再重新打开 —— macOS 不会把 AX 权限应用到正在运行的进程上。">三步设置向导带你完成辅助功能授权和 AI provider 配置。授权辅助功能后完全退出 Kerf 再重新打开 —— macOS 不会把 AX 权限应用到正在运行的进程上。</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="install-cta">
+        <a class="cta cta-primary cta-wide" href="https://github.com/aweadadw10/Kerf/releases/latest" target="_blank" rel="noopener">
+          <span data-en="Download v0.1.0-alpha" data-zh="下载 v0.1.0-alpha">下载 v0.1.0-alpha</span>
+          <span class="cta-meta mono">↓ .dmg</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       FOOTER
+       ═══════════════════════════════════════════════════════════════════ -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="nav-brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 1024 1024" class="brand-mark">
+            <defs>
+              <clipPath id="footerSquircle"><rect width="1024" height="1024" rx="225"/></clipPath>
+              <linearGradient id="footerDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#0E0E10"/><stop offset="1" stop-color="#14141A"/>
+              </linearGradient>
+              <linearGradient id="footerKerf" x1="0" y1=".5" x2="1" y2=".5">
+                <stop offset="0" stop-color="#2FB78A"/>
+                <stop offset=".6" stop-color="#DAFCEB"/>
+                <stop offset="1" stop-color="#57D8AA"/>
+              </linearGradient>
+            </defs>
+            <g clip-path="url(#footerSquircle)">
+              <rect width="1024" height="1024" fill="url(#footerDark)"/>
+              <g transform="translate(512 512) rotate(28)">
+                <path d="M -460 0 L -450 -10 L 450 -10 L 460 0 L 450 10 L -450 10 Z" fill="url(#footerKerf)"/>
+              </g>
+            </g>
+          </svg>
+        </span>
+        <span class="nav-brand-name">Kerf</span>
+        <p class="footer-tagline" data-en="Polish any text in any app, with one keystroke."
+                                  data-zh="任意 App、任意输入框，一个快捷键润色当前文本。">任意 App、任意输入框，一个快捷键润色当前文本。</p>
+      </div>
+
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4 class="mono" data-en="PROJECT" data-zh="项目">项目</h4>
+          <ul>
+            <li><a href="https://github.com/aweadadw10/Kerf" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/aweadadw10/Kerf/releases" target="_blank" rel="noopener">Releases</a></li>
+            <li><a href="https://github.com/aweadadw10/Kerf/blob/master/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG (en)</a></li>
+            <li><a href="https://github.com/aweadadw10/Kerf/blob/master/CHANGELOG.zh-CN.md" target="_blank" rel="noopener">CHANGELOG (中文)</a></li>
+            <li><a href="https://github.com/aweadadw10/Kerf/blob/master/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="mono" data-en="DOCS" data-zh="文档">文档</h4>
+          <ul>
+            <li><a href="https://github.com/aweadadw10/Kerf#readme" target="_blank" rel="noopener" data-en="Quick start" data-zh="快速开始">快速开始</a></li>
+            <li><a href="https://github.com/aweadadw10/Kerf#-how-it-works-under-the-hood" target="_blank" rel="noopener" data-en="Architecture" data-zh="架构">架构</a></li>
+            <li><a href="https://github.com/aweadadw10/Kerf/blob/master/scripts/probe-llm.py" target="_blank" rel="noopener" data-en="Latency probe script" data-zh="延迟探测脚本">延迟探测脚本</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4 class="mono" data-en="META" data-zh="信息">信息</h4>
+          <ul>
+            <li>v0.1.0-alpha</li>
+            <li>macOS 13+</li>
+            <li>arm64 + x86_64</li>
+            <li>55 / 55 tests</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom mono">
+      <span data-en="© 2026 Kerf contributors · MIT License" data-zh="© 2026 Kerf 贡献者 · MIT 协议">© 2026 Kerf 贡献者 · MIT 协议</span>
+      <span class="footer-sep">·</span>
+      <span data-en="Built with ❄ for the OpenAI open-source program."
+            data-zh="为 OpenAI 开源项目而作 ❄">为 OpenAI 开源项目而作 ❄</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
